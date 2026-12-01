@@ -1,19 +1,61 @@
-export type PageId =
+export type CanonicalObservatoryPageId =
   | "overview"
   | "spatial-explorer"
-  | "damage-intelligence"
-  | "inspection-intelligence"
+  | "damage-inspection"
   | "simulation-laboratory"
   | "research-evidence";
+
+export type LegacyPageId =
+  | "damage-intelligence"
+  | "inspection-intelligence";
+
+export type PageId = CanonicalObservatoryPageId | LegacyPageId;
+
+export type DamageInspectionTab = "damage" | "inspection";
+
+export type PublicRouteId =
+  | "portal-home"
+  | "methodology"
+  | "study-regions"
+  | "capabilities";
 
 export type ThemeMode = "dark" | "light";
 
 export interface NavItemConfig {
-  id: PageId;
+  id: CanonicalObservatoryPageId;
   label: string;
   section: "INTELLIGENCE" | "DECISION SUPPORT" | "EVIDENCE";
   description: string;
 }
+
+export interface PublicNavItemConfig {
+  id: PublicRouteId;
+  label: string;
+  path: string;
+  kicker: string;
+  description: string;
+}
+
+export type ResolvedRoute =
+  | {
+      kind: "public";
+      routeId: PublicRouteId;
+      canonicalPath: string;
+      needsReplace: boolean;
+    }
+  | {
+      kind: "observatory";
+      pageId: CanonicalObservatoryPageId;
+      damageInspectionTab: DamageInspectionTab;
+      canonicalPath: string;
+      needsReplace: boolean;
+    }
+  | {
+      kind: "not-found";
+      requestedPath: string;
+      canonicalPath: string;
+      needsReplace: boolean;
+    };
 
 export interface HealthResponse {
   status: string;
@@ -98,6 +140,12 @@ export interface FloatingPanelState {
 }
 
 export type PanelLayoutMap = Record<OverviewPanelId, FloatingPanelState>;
+
+export interface StoredPanelLayoutV2 {
+  version: number;
+  layout: PanelLayoutMap;
+  focusOrder: OverviewPanelId[];
+}
 
 export type InspectorTarget =
   | {

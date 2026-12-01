@@ -8,11 +8,12 @@ import {
   useState,
 } from "react";
 import { MotionConfig } from "motion/react";
-import { Compass, ShieldAlert, BarChart3 } from "lucide-react";
+import { AlertTriangle, BarChart3, Compass, ShieldAlert } from "lucide-react";
 import type { DashboardData, PageId } from "./types/dashboard";
 import { NAV_ITEMS } from "./config/navigation";
 import { BOOT_SESSION_KEY } from "./config/motion";
 import {
+  DashboardApiError,
   fetchDashboardData,
   formatRegionName,
   isApiHealthy,
@@ -22,20 +23,16 @@ import { ObservatoryShell } from "./components/shell/ObservatoryShell";
 import { BootSequence } from "./components/motion/BootSequence";
 import { PageTransition } from "./components/motion/PageTransition";
 import { Overview } from "./pages/Overview";
+import { PublicPortalPlaceholder } from "./pages/PublicPortalPlaceholder";
 
 const SpatialExplorer = lazy(() =>
   import("./pages/SpatialExplorer").then((m) => ({
     default: m.SpatialExplorer,
   })),
 );
-const DamageIntelligence = lazy(() =>
-  import("./pages/DamageIntelligence").then((m) => ({
-    default: m.DamageIntelligence,
-  })),
-);
-const InspectionIntelligence = lazy(() =>
-  import("./pages/InspectionIntelligence").then((m) => ({
-    default: m.InspectionIntelligence,
+const DamageInspection = lazy(() =>
+  import("./pages/DamageInspection").then((m) => ({
+    default: m.DamageInspection,
   })),
 );
 const SimulationLaboratory = lazy(() =>
@@ -75,15 +72,74 @@ function isEditableElement(target: EventTarget | null): boolean {
   return Boolean(target.closest("[contenteditable='true']"));
 }
 
+function extractApiError(error: unknown): {
+  message: string;
+  statusCode: number | null;
+} {
+  if (error instanceof DashboardApiError) {
+    return { message: error.message, statusCode: error.status };
+  }
+  if (error instanceof Error) {
+    return { message: error.message, statusCode: null };
+  }
+  return {
+    message: "Unable to connect to the SeismoTwin API.",
+    statusCode: null,
+  };
+}
+
+function executeSharedDashboardRequest(
+  controller: AbortController,
+  requestId: number,
+  requestSeqRef: { current: number },
+  abortRef: { current: AbortController | null },
+  onSuccess: (result: DashboardData) => void,
+  onError: (message: string, statusCode: number | null) => void,
+  onSettled: () => void,
+): Promise<void> {
+  return fetchDashboardData(controller.signal)
+    .then((result) => {
+      if (controller.signal.aborted || requestId !== requestSeqRef.current) {
+        return;
+      }
+      onSuccess(result);
+    })
+    .catch((error: unknown) => {
+      if (
+        controller.signal.aborted ||
+        requestId !== requestSeqRef.current ||
+        (error instanceof DOMException && error.name === "AbortError")
+      ) {
+        return;
+      }
+      const parsed = extractApiError(error);
+      onError(parsed.message, parsed.statusCode);
+    })
+    .finally(() => {
+      if (abortRef.current === controller) {
+        abortRef.current = null;
+      }
+      if (!controller.signal.aborted && requestId === requestSeqRef.current) {
+        onSettled();
+      }
+    });
+}
+
 export default function App() {
   const {
+    routeState,
     activePage,
+    damageInspectionTab,
+    navigateToPath,
     selectPage,
+    selectDamageInspectionTab,
     activeTheme,
     toggleTheme,
     mobileNavOpen,
     setMobileNavOpen,
     panelLayout,
+    focusOrder,
+    bringPanelToFront,
     setPanelPosition,
     setPanelSnap,
     togglePanelMinimize,
@@ -98,87 +154,101 @@ export default function App() {
     shouldShowBootInitially,
   );
   const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () => routeState.kind === "observatory",
+  );
   const [apiError, setApiError] = useState("");
+  const [apiStatusCode, setApiStatusCode] = useState<number | null>(null);
   const [lastUpdated, setLastUpdated] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
+  const isObservatoryRoute = routeState.kind === "observatory";
+  const isDashboardLoading =
+    loading || (isObservatoryRoute && data === null && apiError === "");
 
-  const runFetch = useCallback(async (signal: AbortSignal) => {
-    try {
-      const result = await fetchDashboardData(signal);
-      if (signal.aborted) return;
+  const applyDashboardSuccess = useCallback((result: DashboardData) => {
+    setData(result);
+    setApiError("");
+    setApiStatusCode(null);
+    setLastUpdated(
+      new Date(result.fetchedAt).toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      }),
+    );
+  }, []);
 
-      setData(result);
-      setApiError("");
-      setLastUpdated(
-        new Date(result.fetchedAt).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
-      );
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setApiError(
-        error instanceof Error
-          ? error.message
-          : "Unable to connect to the SeismoTwin API.",
-      );
-    } finally {
-      if (!signal.aborted) {
-        setLoading(false);
-      }
-    }
+  const applyDashboardError = useCallback(
+    (message: string, statusCode: number | null) => {
+      setData(null);
+      setApiError(message);
+      setApiStatusCode(statusCode);
+    },
+    [],
+  );
+
+  const applyDashboardSettled = useCallback(() => {
+    setLoading(false);
   }, []);
 
   const loadDashboard = useCallback(async () => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const requestId = ++requestSeqRef.current;
 
     setLoading(true);
     setApiError("");
-    await runFetch(controller.signal);
-  }, [runFetch]);
+    setApiStatusCode(null);
+
+    await executeSharedDashboardRequest(
+      controller,
+      requestId,
+      requestSeqRef,
+      abortRef,
+      applyDashboardSuccess,
+      applyDashboardError,
+      applyDashboardSettled,
+    );
+  }, [applyDashboardSuccess, applyDashboardError, applyDashboardSettled]);
 
   useEffect(() => {
+    if (!isObservatoryRoute) {
+      return;
+    }
+
+    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
+    const requestId = ++requestSeqRef.current;
 
-    fetchDashboardData(controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
-        setApiError("");
-        setLastUpdated(
-          new Date(result.fetchedAt).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          }),
-        );
-      })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setApiError(
-          error instanceof Error
-            ? error.message
-            : "Unable to connect to the SeismoTwin API.",
-        );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      });
+    void executeSharedDashboardRequest(
+      controller,
+      requestId,
+      requestSeqRef,
+      abortRef,
+      applyDashboardSuccess,
+      applyDashboardError,
+      applyDashboardSettled,
+    );
 
     return () => {
-      controller.abort();
+      requestSeqRef.current += 1;
+      abortRef.current?.abort();
+      abortRef.current = null;
     };
-  }, []);
+  }, [
+    isObservatoryRoute,
+    applyDashboardSuccess,
+    applyDashboardError,
+    applyDashboardSettled,
+  ]);
 
   useEffect(() => {
+    if (!isObservatoryRoute) return;
+
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         if (inspectorTarget) {
@@ -200,7 +270,7 @@ export default function App() {
         idx >= 0 &&
         idx < NAV_ITEMS.length &&
         event.key >= "1" &&
-        event.key <= "6"
+        event.key <= "5"
       ) {
         const targetPage: PageId = NAV_ITEMS[idx].id;
         selectPage(targetPage);
@@ -210,6 +280,7 @@ export default function App() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [
+    isObservatoryRoute,
     inspectorTarget,
     closeInspector,
     mobileNavOpen,
@@ -324,6 +395,66 @@ export default function App() {
     );
   }, [activePage, data, buildingCount, inspectorTarget, setInspectorTarget]);
 
+  if (routeState.kind === "public") {
+    return (
+      <MotionConfig reducedMotion="user">
+        <PublicPortalPlaceholder
+          routeId={routeState.routeId}
+          onNavigatePath={navigateToPath}
+        />
+      </MotionConfig>
+    );
+  }
+
+  if (routeState.kind === "not-found") {
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="observatory-shell theme-dark">
+          <div className="observatory-coordinate-backdrop" aria-hidden="true">
+            <div className="coordinate-graticule" />
+          </div>
+          <main className="observatory-workspace-bounds">
+            <section className="placeholder-panel" aria-labelledby="route-404-title">
+              <div className="placeholder-top">
+                <div className="placeholder-icon" aria-hidden="true">
+                  <AlertTriangle size={24} strokeWidth={1.8} />
+                </div>
+                <div>
+                  <div className="panel-kicker">HTTP 404 · ROUTE NOT FOUND</div>
+                  <h1 id="route-404-title">Unknown SeismoTwin Route</h1>
+                </div>
+              </div>
+
+              <p className="placeholder-description">
+                The requested path <code>{routeState.requestedPath}</code> does not
+                match a canonical Public Portal or Observatory route.
+              </p>
+
+              <div className="placeholder-meta">
+                <div className="dock-group">
+                  <button
+                    type="button"
+                    className="dock-btn active"
+                    onClick={() => navigateToPath("/")}
+                  >
+                    Public Scientific Portal (/)
+                  </button>
+                  <button
+                    type="button"
+                    className="dock-btn"
+                    onClick={() => navigateToPath("/app/overview")}
+                  >
+                    Observatory Hub (/app/overview)
+                  </button>
+                </div>
+              </div>
+            </section>
+          </main>
+        </div>
+      </MotionConfig>
+    );
+  }
+
   return (
     <MotionConfig reducedMotion="user">
       <BootSequence visible={bootVisible} onComplete={handleBootComplete} />
@@ -340,8 +471,9 @@ export default function App() {
         onRefresh={() => void loadDashboard()}
         onResetLayout={resetPanelLayout}
         isLayoutModified={isLayoutModified}
-        loading={loading}
+        loading={isDashboardLoading}
         apiOnline={apiOnline}
+        apiStatusCode={apiStatusCode}
         apiError={apiError}
         lastUpdated={lastUpdated}
         buildingCount={buildingCount}
@@ -361,12 +493,15 @@ export default function App() {
               {activePage === "overview" && (
                 <Overview
                   data={data}
-                  loading={loading}
+                  loading={isDashboardLoading}
                   apiError={apiError}
+                  apiStatusCode={apiStatusCode}
                   onRetry={() => void loadDashboard()}
                   theme={activeTheme}
                   boundsRef={boundsRef}
                   panelLayout={panelLayout}
+                  focusOrder={focusOrder}
+                  onFocusPanel={bringPanelToFront}
                   onPanelDragEnd={setPanelPosition}
                   onPanelSnap={setPanelSnap}
                   onPanelToggleMinimize={togglePanelMinimize}
@@ -374,9 +509,11 @@ export default function App() {
                 />
               )}
               {activePage === "spatial-explorer" && <SpatialExplorer />}
-              {activePage === "damage-intelligence" && <DamageIntelligence />}
-              {activePage === "inspection-intelligence" && (
-                <InspectionIntelligence />
+              {activePage === "damage-inspection" && (
+                <DamageInspection
+                  activeTab={damageInspectionTab}
+                  onSelectTab={selectDamageInspectionTab}
+                />
               )}
               {activePage === "simulation-laboratory" && (
                 <SimulationLaboratory />

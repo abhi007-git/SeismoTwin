@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from "react";
-import type { ReactNode, RefObject } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode, RefObject, KeyboardEvent } from "react";
 import { GripHorizontal, Maximize2, Minimize2 } from "lucide-react";
 import {
   animate,
@@ -8,17 +8,21 @@ import {
   useMotionValue,
   useReducedMotion,
 } from "motion/react";
-import type { FloatingPanelState, PanelSnapSlot } from "../../types/dashboard";
+import type {
+  FloatingPanelState,
+  OverviewPanelId,
+  PanelSnapSlot,
+} from "../../types/dashboard";
 import { MOTION_EASE } from "../../config/motion";
 
 interface FloatingPanelProps {
-  id: string;
+  id: OverviewPanelId;
   kicker?: string;
   title: string;
   badge?: string;
   state: FloatingPanelState;
   boundsRef: RefObject<HTMLDivElement | null>;
-  isFocused: boolean;
+  focusOrder: OverviewPanelId[];
   onFocus: () => void;
   onDragEndPosition: (x: number, y: number) => void;
   onSnapChange: (snap: PanelSnapSlot) => void;
@@ -41,7 +45,7 @@ export function FloatingPanel({
   badge,
   state,
   boundsRef,
-  isFocused,
+  focusOrder,
   onFocus,
   onDragEndPosition,
   onSnapChange,
@@ -52,16 +56,21 @@ export function FloatingPanel({
   const shouldReduceMotion = useReducedMotion();
   const dragControls = useDragControls();
   const panelRef = useRef<HTMLElement | null>(null);
+  const [announcement, setAnnouncement] = useState("");
 
   const x = useMotionValue(state.x);
   const y = useMotionValue(state.y);
+
+  // Authoritative z-index derived from focusOrder index (no independent z-index persisted)
+  const focusIndex = focusOrder.indexOf(id);
+  const zIndex = 15 + (focusIndex !== -1 ? focusIndex : 0);
+  const isFocused = focusOrder[focusOrder.length - 1] === id;
 
   const clampIntoBounds = useCallback(() => {
     const panelEl = panelRef.current;
     const boundsEl = boundsRef.current;
     if (!panelEl || !boundsEl) return;
 
-    // On narrow viewports, panels flow statically rather than floating
     if (window.innerWidth < 1100) {
       x.set(0);
       y.set(0);
@@ -90,7 +99,7 @@ export function FloatingPanel({
       const nextY = y.get() + dy;
       x.set(nextX);
       y.set(nextY);
-      onDragEndPosition(nextX, nextY);
+      onDragEndPosition(Math.round(nextX), Math.round(nextY));
     }
   }, [boundsRef, onDragEndPosition, x, y]);
 
@@ -119,6 +128,37 @@ export function FloatingPanel({
     return () => observer.disconnect();
   }, [boundsRef, clampIntoBounds, state.minimized, state.snap]);
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const step = event.shiftKey ? 8 : 20;
+    let nextX = x.get();
+    let nextY = y.get();
+    let handled = false;
+
+    if (event.key === "ArrowLeft") {
+      nextX -= step;
+      handled = true;
+    } else if (event.key === "ArrowRight") {
+      nextX += step;
+      handled = true;
+    } else if (event.key === "ArrowUp") {
+      nextY -= step;
+      handled = true;
+    } else if (event.key === "ArrowDown") {
+      nextY += step;
+      handled = true;
+    }
+
+    if (handled) {
+      event.preventDefault();
+      x.set(nextX);
+      y.set(nextY);
+      onFocus();
+      onDragEndPosition(Math.round(nextX), Math.round(nextY));
+      setAnnouncement(`Moved ${title} to position X ${Math.round(nextX)}, Y ${Math.round(nextY)}`);
+    }
+  };
+
   return (
     <motion.section
       ref={panelRef}
@@ -126,7 +166,7 @@ export function FloatingPanel({
       className={`floating-panel snap-${state.snap} variant-${variant} ${
         state.minimized ? "is-minimized" : ""
       } ${isFocused ? "is-focused" : ""}`}
-      style={{ x, y }}
+      style={{ x, y, zIndex }}
       drag
       dragControls={dragControls}
       dragListener={false}
@@ -134,12 +174,22 @@ export function FloatingPanel({
       dragElastic={0.03}
       dragMomentum={false}
       onPointerDown={onFocus}
+      onFocus={onFocus}
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
       onDragEnd={() => {
-        onDragEndPosition(Math.round(x.get()), Math.round(y.get()));
+        const finalX = Math.round(x.get());
+        const finalY = Math.round(y.get());
+        onDragEndPosition(finalX, finalY);
+        setAnnouncement(`Dragged ${title} to position X ${finalX}, Y ${finalY}`);
         requestAnimationFrame(clampIntoBounds);
       }}
       aria-label={title}
     >
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </div>
+
       <header className="floating-panel-header">
         <div
           className="floating-panel-drag-handle"
@@ -171,13 +221,17 @@ export function FloatingPanel({
             aria-label={`Snap position for ${title}`}
           >
             {SNAP_CORNERS.map((corner) => {
-              const active = state.snap === corner.slot && state.x === 0 && state.y === 0;
+              const active =
+                state.snap === corner.slot && state.x === 0 && state.y === 0;
               return (
                 <button
                   key={corner.slot}
                   type="button"
                   className={`snap-btn ${active ? "active" : ""}`}
-                  onClick={() => onSnapChange(corner.slot)}
+                  onClick={() => {
+                    onSnapChange(corner.slot);
+                    setAnnouncement(`Snapped ${title} to ${corner.slot}`);
+                  }}
                   aria-label={corner.label}
                   aria-pressed={active}
                   title={corner.label}
@@ -191,7 +245,14 @@ export function FloatingPanel({
           <button
             type="button"
             className="panel-control-btn"
-            onClick={onToggleMinimize}
+            onClick={() => {
+              onToggleMinimize();
+              setAnnouncement(
+                state.minimized
+                  ? `Restored ${title}`
+                  : `Minimized ${title}`,
+              );
+            }}
             aria-label={
               state.minimized ? `Restore ${title}` : `Minimize ${title}`
             }

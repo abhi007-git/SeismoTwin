@@ -6,7 +6,19 @@ import type {
 } from "../types/dashboard";
 
 export const API_BASE =
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+  import.meta.env?.VITE_API_BASE_URL || "";
+
+export class DashboardApiError extends Error {
+  readonly status: number;
+  readonly detail: string;
+
+  constructor(status: number, detail: string, message?: string) {
+    super(message ?? detail);
+    this.name = "DashboardApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
 
 async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   const response = await fetch(`${API_BASE}${path}`, {
@@ -16,8 +28,20 @@ async function fetchJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   });
 
   if (!response.ok) {
-    throw new Error(
-      `API request failed (${response.status} ${response.statusText}) for ${path}`,
+    let detail = response.statusText || "Request failed";
+    try {
+      const payload = (await response.json()) as { detail?: unknown };
+      if (typeof payload.detail === "string" && payload.detail.trim() !== "") {
+        detail = payload.detail;
+      }
+    } catch {
+      // Ignore non-JSON error body
+    }
+
+    throw new DashboardApiError(
+      response.status,
+      detail,
+      `API ${response.status}: ${detail}`,
     );
   }
 
@@ -43,7 +67,7 @@ export async function fetchDashboardData(
 
 export function isApiHealthy(health: HealthResponse | null): boolean {
   if (!health) return false;
-  return health.status === "healthy" || health.status === "ok";
+  return health.status === "healthy";
 }
 
 export function formatRegionName(region: string): string {

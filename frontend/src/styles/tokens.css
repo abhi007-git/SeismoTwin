@@ -1,0 +1,211 @@
+/* ==========================================================================
+   SeismoTwin Stage 1B Design Tokens
+   Color severity ramps are informed by ColorBrewer (Cynthia Brewer / Axis Maps,
+   Apache License 2.0) to preserve ordered scientific perception across modes.
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --st-font-heading: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --st-font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --st-font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Readability-enforced Type Scale (micro-badges >= 10px, scientific text >= 12px) */
+  --st-text-micro: 0.625rem; /* 10px */
+  --st-text-xs: 0.6875rem;   /* 11px */
+  --st-text-sm: 0.75rem;     /* 12px */
+  --st-text-base: 0.8125rem; /* 13px */
+  --st-text-md: 0.9375rem;   /* 15px */
+  --st-text-lg: 1.25rem;     /* 20px */
+
+  /* Spacing Scale */
+  --st-space-1: 4px;
+  --st-space-2: 8px;
+  --st-space-3: 12px;
+  --st-space-4: 16px;
+  --st-space-5: 20px;
+  --st-space-6: 24px;
+
+  /* Sharp-Instrument Radii (zero-pill discipline) */
+  --st-radius-xs: 4px;
+  --st-radius-sm: 6px;
+  --st-radius-md: 8px;
+  --st-radius-lg: 11px;
+  --st-radius-xl: 12px;
+
+  /* Layout Shell Geometry */
+  --st-rail-width: 56px;
+  --st-rail-expanded-width: 222px;
+  --st-topbar-offset: 66px;
+  --st-dock-offset: 74px;
+  --st-inspector-width: 368px;
+
+  /* Authoritative Z-Index Layers */
+  --st-z-backdrop: 0;
+  --st-z-workspace: 10;
+  --st-z-panel-base: 15;
+  --st-z-banner: 35;
+  --st-z-inspector: 42;
+  --st-z-dock: 43;
+  --st-z-rail: 44;
+  --st-z-topbar: 45;
+  --st-z-scrim: 65;
+  --st-z-drawer: 70;
+  --st-z-boot: 120;
+
+  /* Dedicated Deep-Navy Boot Sequence Tokens */
+  --st-boot-bg: #040913;
+  --st-boot-text: #edf3fa;
+  --st-boot-title: #f1f6fc;
+  --st-boot-subtitle: #8ba3be;
+  --st-boot-accent: #22d3ee;
+  --st-boot-accent-deep: #0ea5e9;
+  --st-boot-mark-ink: #04131c;
+  --st-boot-grid: rgba(148, 163, 184, 0.08);
+  --st-boot-ring-outer: rgba(34, 211, 238, 0.28);
+  --st-boot-ring-inner: rgba(34, 211, 238, 0.45);
+  --st-boot-skip-bg: rgba(12, 23, 41, 0.85);
+  --st-boot-skip-text: #c6d6e8;
+}
+
+/* ==========================================================================
+   Dark Operational Theme — Deep Navy Spatial Observatory
+   ========================================================================== */
+
+:root[data-theme="dark"],
+.theme-dark {
+  color-scheme: dark;
+
+  --st-bg-canvas: #040913;
+  --st-bg-glow: radial-gradient(
+    980px 520px at 62% 18%,
+    rgba(34, 211, 238, 0.065),
+    transparent 72%
+  );
+  --st-surface-hud: rgba(9, 17, 31, 0.9);
+  --st-surface-solid: #0a1425;
+  --st-surface-elevated: #101e36;
+  --st-surface-recessed: #07101f;
+
+  --st-border-subtle: rgba(148, 163, 184, 0.09);
+  --st-border-default: rgba(148, 163, 184, 0.16);
+  --st-border-strong: rgba(148, 163, 184, 0.28);
+
+  --st-text-primary: #eef4fb;
+  --st-text-secondary: #9bb0ca;
+  --st-text-muted: #839bb8;
+
+  --st-focus-ring: #22d3ee;
+  --st-selection-bg: rgba(34, 211, 238, 0.25);
+  --st-scrim-bg: rgba(2, 6, 14, 0.58);
+
+  --st-accent-cyan: #22d3ee;
+  --st-accent-cyan-soft: rgba(34, 211, 238, 0.12);
+  --st-accent-cyan-border: rgba(34, 211, 238, 0.28);
+  --st-accent-teal: #2dd4bf;
+  --st-accent-teal-soft: rgba(45, 212, 191, 0.12);
+  --st-accent-indigo: #818cf8;
+  --st-accent-indigo-soft: rgba(129, 140, 248, 0.12);
+  --st-accent-amber: #f59e0b;
+  --st-accent-amber-soft: rgba(245, 158, 11, 0.12);
+  --st-accent-emerald: #34d399;
+  --st-accent-emerald-soft: rgba(52, 211, 153, 0.12);
+  --st-accent-rose: #fb7185;
+  --st-accent-rose-soft: rgba(251, 113, 133, 0.12);
+
+  /* Scientific Warning & Danger Semantics */
+  --st-warning-surface: rgba(245, 158, 11, 0.12);
+  --st-warning-border: rgba(245, 158, 11, 0.32);
+  --st-danger-surface: rgba(251, 113, 133, 0.12);
+  --st-danger-border: rgba(251, 113, 133, 0.38);
+
+  /* Ordinal Damage Severity Ramp (damage_lev 1-4) */
+  --st-severity-1: #22d3ee;
+  --st-severity-2: #f59e0b;
+  --st-severity-3: #fb923c;
+  --st-severity-4: #f43f5e;
+  --st-severity-unknown: #64748b;
+
+  /* Chart Surface Tokens */
+  --st-chart-axis-text: #8ea3be;
+  --st-chart-split-line: rgba(148, 163, 184, 0.1);
+  --st-chart-tooltip-bg: #0a1526;
+  --st-chart-tooltip-border: #23364f;
+  --st-chart-tooltip-text: #edf3fa;
+  --st-chart-pie-border: #0c1729;
+  --st-model-mlp: #818cf8;
+  --st-model-gcn: #22d3ee;
+
+  --st-shadow-hud: 0 18px 46px rgba(2, 6, 15, 0.56);
+}
+
+/* ==========================================================================
+   Light Research Theme — Archival Scientific Monograph
+   ========================================================================== */
+
+:root[data-theme="light"],
+.theme-light {
+  color-scheme: light;
+
+  --st-bg-canvas: #f2f5f9;
+  --st-bg-glow: radial-gradient(
+    900px 460px at 60% 15%,
+    rgba(8, 145, 178, 0.055),
+    transparent 72%
+  );
+  --st-surface-hud: rgba(255, 255, 255, 0.94);
+  --st-surface-solid: #ffffff;
+  --st-surface-elevated: #f1f5fa;
+  --st-surface-recessed: #f7f9fc;
+
+  --st-border-subtle: #e6edf5;
+  --st-border-default: #d5dfec;
+  --st-border-strong: #b6c6da;
+
+  --st-text-primary: #0f172a;
+  --st-text-secondary: #475569;
+  --st-text-muted: #52647a;
+
+  --st-focus-ring: #0891b2;
+  --st-selection-bg: rgba(8, 145, 178, 0.2);
+  --st-scrim-bg: rgba(15, 23, 42, 0.45);
+
+  --st-accent-cyan: #0891b2;
+  --st-accent-cyan-soft: rgba(8, 145, 178, 0.1);
+  --st-accent-cyan-border: rgba(8, 145, 178, 0.28);
+  --st-accent-teal: #0d9488;
+  --st-accent-teal-soft: rgba(13, 148, 136, 0.1);
+  --st-accent-indigo: #4f46e5;
+  --st-accent-indigo-soft: rgba(79, 70, 229, 0.1);
+  --st-accent-amber: #b45309;
+  --st-accent-amber-soft: rgba(180, 83, 9, 0.1);
+  --st-accent-emerald: #059669;
+  --st-accent-emerald-soft: rgba(5, 150, 105, 0.1);
+  --st-accent-rose: #be123c;
+  --st-accent-rose-soft: rgba(190, 18, 60, 0.1);
+
+  /* Scientific Warning & Danger Semantics */
+  --st-warning-surface: rgba(180, 83, 9, 0.1);
+  --st-warning-border: rgba(180, 83, 9, 0.3);
+  --st-danger-surface: rgba(190, 18, 60, 0.1);
+  --st-danger-border: rgba(190, 18, 60, 0.32);
+
+  /* Ordinal Damage Severity Ramp (damage_lev 1-4) */
+  --st-severity-1: #0891b2;
+  --st-severity-2: #d97706;
+  --st-severity-3: #ea580c;
+  --st-severity-4: #e11d48;
+  --st-severity-unknown: #64748b;
+
+  /* Chart Surface Tokens */
+  --st-chart-axis-text: #475569;
+  --st-chart-split-line: #e2e8f0;
+  --st-chart-tooltip-bg: #ffffff;
+  --st-chart-tooltip-border: #cbd5e1;
+  --st-chart-tooltip-text: #0f172a;
+  --st-chart-pie-border: #ffffff;
+  --st-model-mlp: #4f46e5;
+  --st-model-gcn: #0891b2;
+
+  --st-shadow-hud: 0 14px 36px rgba(15, 23, 42, 0.085);
+}

@@ -1,3 +1,4 @@
+import type { RefObject } from "react";
 import {
   Menu,
   Moon,
@@ -16,12 +17,15 @@ interface TopUtilityBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   onOpenMobileNav: () => void;
+  mobileNavOpen?: boolean;
+  mobileMenuButtonRef?: RefObject<HTMLButtonElement | null>;
   onRefresh: () => void;
   onResetLayout: () => void;
   showResetLayout: boolean;
   isLayoutModified: boolean;
   loading: boolean;
   apiOnline: boolean;
+  apiStatusCode?: number | null;
   apiError: string;
   lastUpdated: string;
   buildingCount: number | null;
@@ -32,18 +36,25 @@ export function TopUtilityBar({
   theme,
   onToggleTheme,
   onOpenMobileNav,
+  mobileNavOpen = false,
+  mobileMenuButtonRef,
   onRefresh,
   onResetLayout,
   showResetLayout,
   isLayoutModified,
   loading,
   apiOnline,
+  apiStatusCode = null,
   apiError,
   lastUpdated,
   buildingCount,
 }: TopUtilityBarProps) {
   const shouldReduceMotion = useReducedMotion();
-  const endpointHost = API_BASE.replace(/^https?:\/\//, "");
+  const endpointHost = API_BASE
+    ? API_BASE.replace(/^https?:\/\//, "")
+    : typeof window !== "undefined"
+      ? window.location.host
+      : "same-origin";
 
   const statusState = loading
     ? "syncing"
@@ -55,18 +66,25 @@ export function TopUtilityBar({
     ? "SYNC"
     : apiOnline
       ? "LIVE"
-      : apiError
-        ? "OFFLINE"
-        : "WAIT";
+      : apiStatusCode === 503
+        ? "503 UNCONFIGURED"
+        : apiError
+          ? apiStatusCode
+            ? `${apiStatusCode} OFFLINE`
+            : "OFFLINE"
+          : "WAIT";
 
   return (
     <header className="utility-bar">
       <div className="utility-capsule utility-left">
         <button
+          ref={mobileMenuButtonRef}
           type="button"
           className="utility-icon-btn utility-mobile-menu"
           onClick={onOpenMobileNav}
           aria-label="Open navigation menu"
+          aria-expanded={mobileNavOpen}
+          aria-controls="observatory-nav-rail"
         >
           <Menu size={17} />
         </button>
@@ -100,7 +118,7 @@ export function TopUtilityBar({
           className={`utility-api-status ${statusState}`}
           role="status"
           aria-live="polite"
-          title={`API Endpoint: ${API_BASE}${lastUpdated ? ` · Synced ${lastUpdated}` : ""}`}
+          title={`API Endpoint: ${API_BASE || "/api/v1"}${lastUpdated ? ` · Synced ${lastUpdated}` : ""}`}
         >
           <span className="status-indicator" aria-hidden="true" />
           <span className="utility-api-host">{endpointHost}</span>

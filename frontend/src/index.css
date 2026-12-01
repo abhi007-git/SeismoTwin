@@ -3,7 +3,7 @@
 @import "maplibre-gl/dist/maplibre-gl.css";
 
 :root {
-  font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-family: var(--st-font-body, "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -34,17 +34,35 @@ button {
   font: inherit;
 }
 
-button:focus-visible {
-  outline: 2px solid #22d3ee;
+button:focus-visible,
+[role="separator"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--st-focus-ring, #22d3ee);
   outline-offset: 2px;
 }
 
 code {
-  font-family: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--st-font-mono, "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace);
 }
 
 ::selection {
-  background: rgba(34, 211, 238, 0.25);
+  background: var(--st-selection-bg, rgba(34, 211, 238, 0.25));
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

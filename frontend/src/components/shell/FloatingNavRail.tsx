@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   BrainCircuit,
   ChevronRight,
@@ -8,21 +9,20 @@ import {
   Network,
   PanelLeftClose,
   PanelLeftOpen,
-  Target,
   Waves,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
-import type { PageId } from "../../types/dashboard";
+import type { CanonicalObservatoryPageId, PageId } from "../../types/dashboard";
 import { NAV_ITEMS } from "../../config/navigation";
+import { normalizePageId } from "../../config/routes";
 import { MOTION_TRANSITIONS } from "../../config/motion";
 
-const NAV_ICONS: Record<PageId, LucideIcon> = {
+const NAV_ICONS: Record<CanonicalObservatoryPageId, LucideIcon> = {
   overview: Gauge,
   "spatial-explorer": MapIcon,
-  "damage-intelligence": BrainCircuit,
-  "inspection-intelligence": Target,
+  "damage-inspection": BrainCircuit,
   "simulation-laboratory": Network,
   "research-evidence": FileText,
 };
@@ -32,6 +32,21 @@ interface FloatingNavRailProps {
   onSelectPage: (page: PageId) => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
+  closeButtonRef?: RefObject<HTMLButtonElement | null>;
+  isMobileViewport?: boolean;
+}
+
+function getFocusableDrawerElements(container: HTMLElement): HTMLElement[] {
+  const candidates = container.querySelectorAll<HTMLElement>(
+    'button:not([disabled]), [href], [tabindex]:not([tabindex="-1"])',
+  );
+  return Array.from(candidates).filter((el) => {
+    if (el.classList.contains("rail-pin-button")) {
+      return false;
+    }
+    const style = window.getComputedStyle(el);
+    return style.display !== "none" && style.visibility !== "hidden";
+  });
 }
 
 export function FloatingNavRail({
@@ -39,21 +54,56 @@ export function FloatingNavRail({
   onSelectPage,
   mobileOpen,
   onCloseMobile,
+  closeButtonRef,
+  isMobileViewport = false,
 }: FloatingNavRailProps) {
   const shouldReduceMotion = useReducedMotion();
   const [pinnedExpanded, setPinnedExpanded] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
 
   const isExpanded = pinnedExpanded || hovered || mobileOpen;
+  const { pageId: canonicalActivePage } = normalizePageId(activePage);
+  const isClosedMobileDrawer = isMobileViewport && !mobileOpen;
+
+  const handleDrawerKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
+    if (!mobileOpen || event.key !== "Tab" || !asideRef.current) {
+      return;
+    }
+
+    const focusables = getFocusableDrawerElements(asideRef.current);
+    if (focusables.length === 0) return;
+
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const activeElement = document.activeElement;
+
+    if (event.shiftKey) {
+      if (activeElement === first || !asideRef.current.contains(activeElement)) {
+        event.preventDefault();
+        last.focus();
+      }
+    } else if (activeElement === last || !asideRef.current.contains(activeElement)) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
 
   return (
     <aside
+      ref={asideRef}
+      id="observatory-nav-rail"
       className={`nav-rail ${isExpanded ? "nav-rail-expanded" : ""} ${
         mobileOpen ? "nav-rail-mobile-open" : ""
       }`}
+      role={mobileOpen ? "dialog" : undefined}
+      aria-modal={mobileOpen ? true : undefined}
+      aria-hidden={isClosedMobileDrawer ? true : undefined}
+      inert={isClosedMobileDrawer}
       aria-label="Primary observatory navigation"
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onKeyDown={handleDrawerKeyDown}
     >
       <div className="nav-rail-header">
         <div className="rail-brand-mark" aria-hidden="true">
@@ -81,6 +131,7 @@ export function FloatingNavRail({
           )}
         </button>
         <button
+          ref={closeButtonRef}
           type="button"
           className="rail-mobile-close"
           onClick={onCloseMobile}
@@ -94,7 +145,7 @@ export function FloatingNavRail({
         <nav className="nav-rail-list" aria-label="Observatory modules">
           {NAV_ITEMS.map((item, idx) => {
             const Icon = NAV_ICONS[item.id];
-            const isActive = activePage === item.id;
+            const isActive = canonicalActivePage === item.id;
             const shortcut = idx + 1;
 
             return (
@@ -138,7 +189,7 @@ export function FloatingNavRail({
 
       <div className="nav-rail-footer">
         <span className="rail-shortcut-hint">
-          {isExpanded ? "KEYS 1–6 · ESC INSPECTOR" : "1–6"}
+          {isExpanded ? "KEYS 1–5 · ESC INSPECTOR" : "1–5"}
         </span>
       </div>
     </aside>
