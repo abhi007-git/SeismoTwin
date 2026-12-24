@@ -1,0 +1,45 @@
+# ==============================================================================
+# SeismoTwin FastAPI Backend — Production Dockerfile TEMPLATE
+# Place in the root of your Python/FastAPI backend repository.
+# Supports geospatial stacks (GDAL/GEOS/PROJ) and optional PyTorch CPU wheels.
+# Adjust system packages and BACKEND_APP_MODULE to match your actual repository.
+# ==============================================================================
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    DATA_DIR=/var/data/seismotwin/data \
+    MODEL_DIR=/var/data/seismotwin/models \
+    ARTIFACTS_DIR=/var/data/seismotwin/artifacts \
+    BACKEND_APP_MODULE=app.main:app \
+    PORT=8000
+
+# System libraries commonly needed by GeoPandas / Fiona / Shapely / Rasterio
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    libgdal-dev \
+    libgeos-dev \
+    libproj-dev \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt ./
+RUN pip install --upgrade pip && pip install -r requirements.txt
+
+COPY . .
+
+# Run as non-root user in production
+RUN useradd --create-home --shell /usr/sbin/nologin appuser \
+    && mkdir -p /var/data/seismotwin/data /var/data/seismotwin/models /var/data/seismotwin/artifacts \
+    && chown -R appuser:appuser /app /var/data/seismotwin
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD curl -fsS "http://127.0.0.1:${PORT}/api/v1/health" || exit 1
+
+CMD ["sh", "-c", "uvicorn ${BACKEND_APP_MODULE} --host 0.0.0.0 --port ${PORT} --workers 1"]

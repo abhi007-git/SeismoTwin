@@ -1,0 +1,32 @@
+# ==============================================================================
+# SeismoTwin FastAPI Backend — Render Blueprint TEMPLATE
+# NOTE: Place this in the root of your Python/FastAPI backend repository and set
+# BACKEND_APP_MODULE to your actual FastAPI module:app (e.g. backend.main:app).
+# ==============================================================================
+services:
+  - type: web
+    name: seismotwin-api
+    runtime: python
+    plan: standard # Upgrade as required for PyTorch / geospatial memory footprint
+    region: frankfurt # Closest major region to southern Turkey study areas; change as needed
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt
+    startCommand: uvicorn ${BACKEND_APP_MODULE:-app.main:app} --host 0.0.0.0 --port $PORT --workers 1
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    disk:
+      name: seismotwin-research-data
+      mountPath: /var/data/seismotwin
+      sizeGB: 10
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: BACKEND_APP_MODULE
+        sync: false # Set to your verified module:app entry point (e.g. api.main:app)
+      - key: ALLOWED_ORIGINS
+        sync: false # e.g. https://your-project.vercel.app
+      - key: DATA_DIR
+        value: /var/data/seismotwin/data
+      - key: MODEL_DIR
+        value: /var/data/seismotwin/models
+      - key: ARTIFACTS_DIR
+        value: /var/data/seismotwin/artifacts

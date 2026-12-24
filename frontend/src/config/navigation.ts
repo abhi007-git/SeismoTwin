@@ -3,38 +3,66 @@ import type { NavItemConfig, PublicNavItemConfig } from "../types/dashboard";
 export const NAV_ITEMS: NavItemConfig[] = [
   {
     id: "overview",
-    label: "Observatory Hub",
+    label: "Observatory",
     section: "INTELLIGENCE",
     description:
-      "Post-earthquake regional inventory, damage label distribution, and out-of-fold spatial validation telemetry.",
+      "Regional coverage, damage distribution, model status, spatial graph overview, and provenance snapshot.",
   },
   {
     id: "spatial-explorer",
-    label: "Spatial Explorer",
+    label: "Earth Explorer",
     section: "INTELLIGENCE",
     description:
-      "Inspect verified building footprints, regional boundaries, and spatial graph attributes across study regions.",
+      "Interactive MapLibre GL exploration of EPSG:4326 study-region centroids, footprints, layers, and building lookup.",
+  },
+  {
+    id: "buildings",
+    label: "Building Intelligence",
+    section: "INTELLIGENCE",
+    description:
+      "Inspect individual buildings with an interactive 3D structural twin, damage class modes, uncertainty, and provenance.",
+  },
+  {
+    id: "spatial-network",
+    label: "Spatial Network",
+    section: "INTELLIGENCE",
+    description:
+      "Explore spatial proximity graph topology, degree distributions, isolated buildings, and ego-network neighbourhoods.",
   },
   {
     id: "damage-inspection",
-    label: "Damage & Inspection",
+    label: "Inspection Intelligence",
     section: "DECISION SUPPORT",
     description:
-      "Examine class-level precision/recall behaviour, predictive uncertainty, and value-of-information inspection prioritisation.",
+      "Compare prioritization strategies, budgets, thresholds, and deterministic replay strictly following ranked API output.",
   },
   {
     id: "simulation-laboratory",
     label: "Simulation Laboratory",
     section: "DECISION SUPPORT",
     description:
-      "Explore recorded spatial disruption and containment experiments under alternative hypothetical assumptions.",
+      "Configure hypothetical scenario parameters and inspect archived disruption policy evaluations.",
+  },
+  {
+    id: "model-intelligence",
+    label: "Model Intelligence",
+    section: "EVIDENCE",
+    description:
+      "Compare MLP and GCN validation metrics, class-wise precision/recall/F1, confusion matrices, and uncertainty.",
   },
   {
     id: "research-evidence",
-    label: "Research & Evidence",
+    label: "Research Evidence",
     section: "EVIDENCE",
     description:
-      "Review dataset provenance, methodological assumptions, statistical tests, and interpretation boundaries.",
+      "Archival reading dossier covering dataset provenance, methodology, paired statistical tests, and limitations.",
+  },
+  {
+    id: "control-centre",
+    label: "Control Centre",
+    section: "SYSTEM",
+    description:
+      "Backend endpoint health probes, client-side CSV/GeoJSON schema validation, proxy boundaries, and data exports.",
   },
 ];
 
@@ -67,8 +95,8 @@ export const PUBLIC_NAV_ITEMS: PublicNavItemConfig[] = [
     id: "capabilities",
     label: "Capabilities",
     path: "/capabilities",
-    kicker: "PLATFORM ARCHITECTURE · EXPLORER & SIMULATION",
+    kicker: "PLATFORM ARCHITECTURE · NINE WORKSPACES",
     description:
-      "Interactive spatial inspection, MLP vs. GCN diagnostic comparison, VOI inspection prioritisation, and statistical comparison modules.",
+      "Interactive 3D building twin, geospatial mapping, spatial graph topology, inspection prioritization, and statistical evidence.",
   },
 ];

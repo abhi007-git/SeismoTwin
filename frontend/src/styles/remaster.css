@@ -1,0 +1,632 @@
+/* ============================================================================
+   SeismoTwin Product Remaster Design Layer
+   - Maps missing aliases referenced by observatory-modules.css to tokens.css
+   - Enforces intentional Dark (#040913) and Light (#F2F5F9) parity
+   - Zero-pill static metadata, hairline dividers, tabular-nums, balanced type
+   - Unobstructed 3D viewport + collapsible bottom dock
+   ============================================================================ */
+
+:root {
+  --st-font-display: var(--st-font-heading);
+  --st-surface-panel: var(--st-surface-solid);
+  --st-shadow-card: var(--st-shadow-hud);
+}
+
+/* ---------- Refined Editorial Typography & Surfaces ---------- */
+.st-module-title,
+.st-hero-title,
+.st-card-title,
+.st-research-section h2,
+.st-twin-title {
+  font-family: var(--st-font-heading);
+  text-wrap: balance;
+}
+
+.st-kpi-value,
+.st-table td,
+.st-mono-num,
+.st-map-coords,
+.st-meta-line {
+  font-variant-numeric: tabular-nums;
+}
+
+.st-meta-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--st-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+  color: var(--st-text-muted);
+}
+
+.st-meta-sep {
+  opacity: 0.45;
+}
+
+.st-inline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--st-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--st-text-secondary);
+}
+
+.st-inline-status.is-online {
+  color: var(--st-accent-teal);
+}
+
+.st-inline-status.is-warn {
+  color: var(--st-accent-amber);
+}
+
+.st-inline-status.is-error {
+  color: var(--st-accent-rose);
+}
+
+/* Hairline editorial card — flat, calm, single elevation */
+.st-card {
+  box-shadow: none;
+  background: var(--st-surface-solid);
+  border: 1px solid var(--st-border-default);
+}
+
+.st-card-subtle {
+  background: var(--st-surface-recessed);
+  border: 1px solid var(--st-border-subtle);
+  border-radius: var(--st-radius-lg);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Calm hairline divider inside cards */
+.st-divider {
+  height: 1px;
+  background: var(--st-border-subtle);
+  border: none;
+  margin: 4px 0;
+}
+
+/* Segmented controls */
+.st-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--st-radius-md);
+  border: 1px solid var(--st-border-default);
+  background: var(--st-surface-recessed);
+  flex-wrap: wrap;
+}
+
+.st-segmented button {
+  border: none;
+  background: transparent;
+  color: var(--st-text-secondary);
+  font-family: var(--st-font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: var(--st-radius-sm);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.st-segmented button:hover {
+  color: var(--st-text-primary);
+}
+
+.st-segmented button.active {
+  background: var(--st-surface-solid);
+  color: var(--st-accent-cyan);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+
+.theme-light .st-segmented button.active {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+/* Region sync context bar */
+.st-context-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--st-radius-lg);
+  border: 1px solid var(--st-border-subtle);
+  background: var(--st-surface-recessed);
+}
+
+.st-context-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  color: var(--st-text-secondary);
+}
+
+.st-context-label {
+  font-family: var(--st-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--st-text-muted);
+}
+
+/* Action link button */
+.st-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: var(--st-radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--st-accent-cyan);
+  font-family: var(--st-font-body);
+  font-size: 0.79rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.st-link-btn:hover {
+  background: var(--st-accent-cyan-soft);
+  border-color: var(--st-accent-cyan-border);
+}
+
+/* ---------- 3D Building Twin Stage & Collapsible Bottom Dock ---------- */
+.st-building-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 0.85fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.st-twin-stage {
+  position: relative;
+  border-radius: var(--st-radius-xl);
+  border: 1px solid var(--st-border-default);
+  background: #060d18;
+  overflow: hidden;
+  min-height: 520px;
+  height: min(68vh, 620px);
+  display: flex;
+  flex-direction: column;
+}
+
+.theme-light .st-twin-stage {
+  background: #dfe8f2;
+}
+
+.st-twin-canvas-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 360px;
+  cursor: grab;
+}
+
+.st-twin-canvas-wrap:active {
+  cursor: grabbing;
+}
+
+/* Solid top header strip above WebGL — never overlaps the 3D roof or parapet */
+.st-twin-header {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  background: #0a1425;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.theme-light .st-twin-header {
+  background: #ffffff;
+  border-bottom-color: #d5dfec;
+}
+
+.st-twin-caption-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #edf4fb;
+}
+
+.st-twin-caption-right {
+  text-align: right;
+  margin-left: auto;
+}
+
+.theme-light .st-twin-caption-block {
+  color: #0f172a;
+}
+
+.st-twin-caption-block strong {
+  font-family: var(--st-font-heading);
+  font-size: 0.96rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.st-twin-caption-block span {
+  font-family: var(--st-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  opacity: 0.78;
+}
+
+/* Solid opaque collapsible bottom dock — never blurs over WebGL */
+.st-twin-dock {
+  position: relative;
+  z-index: 4;
+  border-top: 1px solid rgba(148, 163, 184, 0.22);
+  background: #0a1425;
+  color: #edf4fb;
+  padding: 10px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.theme-light .st-twin-dock {
+  background: #ffffff;
+  color: #0f172a;
+  border-top-color: #d5dfec;
+}
+
+.st-twin-dock-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.st-twin-dock-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding-top: 6px;
+  border-top: 1px solid var(--st-border-subtle);
+}
+
+.st-range-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--st-font-mono);
+  font-size: 0.72rem;
+  color: var(--st-text-secondary);
+}
+
+.st-range-field input[type="range"] {
+  accent-color: var(--st-accent-cyan);
+  width: 120px;
+}
+
+/* ---------- Spatial Network Canvas ---------- */
+.st-network-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(290px, 0.75fr);
+  gap: 18px;
+}
+
+.st-network-canvas {
+  width: 100%;
+  height: 360px;
+  border-radius: var(--st-radius-lg);
+  border: 1px solid var(--st-border-subtle);
+  background: var(--st-surface-recessed);
+  display: block;
+}
+
+/* ---------- Presentation Mode Overlay ---------- */
+.st-pres-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  background: rgba(4, 9, 19, 0.86);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.st-pres-card {
+  width: min(820px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  border-radius: 14px;
+  border: 1px solid var(--st-border-strong);
+  background: var(--st-surface-solid);
+  color: var(--st-text-primary);
+  padding: clamp(24px, 4vw, 38px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.6);
+}
+
+.st-pres-steps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.st-pres-step-dot {
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  border: none;
+  padding: 0;
+  background: var(--st-border-strong);
+  cursor: pointer;
+}
+
+.st-pres-step-dot.active {
+  background: var(--st-accent-cyan);
+  width: 36px;
+}
+
+.st-pres-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--st-border-subtle);
+}
+
+/* ---------- Key-Value List ---------- */
+.st-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+}
+
+.st-kv-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--st-border-subtle);
+}
+
+.st-kv-item span {
+  font-family: var(--st-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--st-text-muted);
+}
+
+.st-kv-item strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--st-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Workflow Stepper (Honest Job States) ---------- */
+.st-workflow-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.st-workflow-step {
+  padding: 10px 12px;
+  border-radius: var(--st-radius-md);
+  border: 1px solid var(--st-border-subtle);
+  background: var(--st-surface-recessed);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.st-workflow-step strong {
+  font-family: var(--st-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--st-text-muted);
+}
+
+.st-workflow-step span {
+  font-size: 0.78rem;
+  color: var(--st-text-secondary);
+}
+
+.st-workflow-step.is-active {
+  border-color: var(--st-accent-amber-soft);
+  background: var(--st-warning-surface);
+}
+
+.st-workflow-step.is-active strong {
+  color: var(--st-accent-amber);
+}
+
+/* ---------- Portal Remaster Refinements ---------- */
+.st-portal-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.st-portal-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.st-portal-metric strong {
+  font-family: var(--st-font-heading);
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-portal-metric span {
+  font-family: var(--st-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #839bb8;
+}
+
+.st-portal-metric small {
+  font-size: 0.76rem;
+  color: #9bb0ca;
+}
+
+/* Light theme improvements on MapLibre HUD */
+.theme-light .st-map-chip-bar,
+.theme-light .st-map-coords,
+.theme-light .st-map-legend {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: #d5dfec;
+  color: #0f172a;
+}
+
+/* Zero overflow protection for inputs / tables / textareas */
+.st-textarea {
+  width: 100%;
+  min-height: 110px;
+  padding: 10px 12px;
+  border-radius: var(--st-radius-md);
+  border: 1px solid var(--st-border-default);
+  background: var(--st-surface-recessed);
+  color: var(--st-text-primary);
+  font-family: var(--st-font-mono);
+  font-size: 0.78rem;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+/* Row selection highlight */
+.st-table tbody tr.is-selected {
+  background: var(--st-accent-cyan-soft);
+}
+
+.st-table tbody tr.is-clickable {
+  cursor: pointer;
+}
+
+.st-table tbody tr.is-clickable:hover {
+  background: var(--st-surface-elevated);
+}
+
+/* Lookup form & bottom dock clearance */
+.st-module {
+  padding-bottom: calc(var(--st-dock-offset, 74px) + 36px);
+}
+
+.st-lookup-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.st-lookup-input {
+  width: 200px;
+  min-width: 140px;
+  flex: 1 1 160px;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1120px) {
+  .st-building-layout,
+  .st-network-layout {
+    grid-template-columns: 1fr;
+  }
+  .st-workflow-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .st-kv-grid,
+  .st-portal-metrics,
+  .st-workflow-row {
+    grid-template-columns: 1fr;
+  }
+  .st-twin-stage {
+    min-height: 440px;
+    height: auto;
+  }
+  .st-twin-caption-right {
+    text-align: left;
+    margin-left: 0;
+  }
+  .st-lookup-form {
+    width: 100%;
+  }
+  .st-lookup-input {
+    width: auto;
+    flex: 1 1 100%;
+  }
+  .utility-api-status {
+    max-width: 126px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .utility-api-status span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .command-dock-wrap {
+    left: 8px;
+    right: 8px;
+    transform: none;
+    max-width: none;
+    width: auto;
+    display: flex;
+    justify-content: center;
+  }
+  .st-hide-mobile {
+    display: none;
+  }
+  .command-dock {
+    max-width: 100%;
+    width: 100%;
+    justify-content: space-between;
+    gap: 2px;
+    padding: 4px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .command-dock button {
+    font-family: var(--st-font-body);
+    font-weight: 600;
+    padding: 5px 5px;
+    font-size: 0.67rem;
+    gap: 3px;
+    white-space: nowrap;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}

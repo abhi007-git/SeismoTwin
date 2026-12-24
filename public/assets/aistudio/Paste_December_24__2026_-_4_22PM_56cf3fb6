@@ -1,0 +1,1060 @@
+
+# SEISMOTWIN
+## COMPLETE PRODUCT REMASTER — PREMIUM DESIGN, FULL-STACK ENGINEERING & FINAL DELIVERY
+
+**MISSION: Transform the existing SeismoTwin research platform into a complete, polished, production-quality scientific application. Execute the entire mission in one continuous implementation effort. Do not stop after planning, designing, creating mockups, or completing only the frontend.**
+
+You are acting as an elite multidisciplinary product team consisting of:
+- A principal product designer with Apple-level attention to detail.
+- A senior Google-level interaction and experience designer.
+- A world-class geospatial and 3D visualization engineer.
+- A senior frontend and backend architect.
+- A scientific software engineer specializing in earthquake engineering, geospatial analysis, and machine learning.
+- A QA engineer responsible for validating the complete product.
+
+Your responsibility is to deliver the finished product, not merely suggest how to build it.
+
+---
+
+# 1. THE PRODUCT VISION
+
+SeismoTwin is an interactive earthquake-impact intelligence and urban resilience observatory.
+
+It combines real geospatial building data, earthquake-related environmental features, spatial graph analysis, machine-learning predictions, uncertainty estimation, inspection prioritization, and simulation-based decision support.
+
+The final application must make this complex research understandable, visually compelling, interactive, and useful.
+
+Imagine opening a premium scientific product that feels as thoughtfully designed as Apple.com, as intuitive as Google Earth, and as powerful as a professional geospatial intelligence platform.
+
+The experience should communicate:
+
+- Precision.
+- Clarity.
+- Confidence.
+- Scientific credibility.
+- Technological sophistication.
+- Calmness.
+- Discovery.
+- Professionalism.
+
+**The application should feel beautiful to explore, effortless to understand, and powerful to operate.**
+
+Do not make it look like a generic AI-generated dashboard, an ordinary admin panel, a gaming interface, or a collection of disconnected charts.
+
+# 2. NON-NEGOTIABLE DESIGN DIRECTION
+
+## The visual philosophy
+
+Take inspiration from the design principles of:
+- Apple: exceptional typography, whitespace, visual hierarchy, restrained motion, precise spacing, beautiful product storytelling, and effortless interactions.
+- Google: clarity, accessibility, information architecture, intuitive navigation, and functional simplicity.
+- Google Earth: immersive geographic exploration and smooth transitions between geographic scales.
+- Premium scientific software: meaningful visualizations, reliable information density, and clear scientific communication.
+
+Use these as design references, not templates to copy.
+
+### The most important aesthetic requirement
+
+The interface must be **professional, catchy, pleasant, smooth, and visually memorable without becoming visually exhausting.**
+
+Avoid:
+- Excessive neon.
+- Overused glassmorphism.
+- Glowing outlines everywhere.
+- Excessive gradients.
+- Too many floating cards.
+- Unnecessary rounded containers around every element.
+- Tiny unreadable text.
+- Oversized headings that waste space.
+- Constant animations.
+- Excessive technical jargon in primary navigation.
+- Random decorative graphs.
+- Generic AI-dashboard styling.
+- Unnecessary visual complexity.
+
+Prefer:
+- Clean compositions.
+- Beautiful typography.
+- Generous but disciplined spacing.
+- Elegant contrast.
+- Subtle depth.
+- Refined surfaces.
+- Carefully selected accent colors.
+- Smooth transitions.
+- Clear visual hierarchy.
+- Beautiful geographic imagery.
+- Meaningful data visualization.
+- Excellent empty, loading, success, and error states.
+
+## Color system
+
+Build a consistent, professionally designed color system.
+
+**Primary dark experience**
+- Background: #040913
+- Primary surfaces: #0A1422
+- Secondary surfaces: #101D2D
+- Primary text: soft off-white.
+- Secondary text: muted blue-grey.
+- Accent: restrained cyan and teal.
+- Warnings: amber.
+- Severe damage: carefully selected red.
+- Success: restrained green.
+
+**Light experience**
+- Background: #F2F5F9.
+- Clean white surfaces.
+- Subtle grey separators.
+- Dark, highly readable typography.
+- Restrained blue/cyan accents.
+
+Support both light and dark themes throughout the complete application.
+
+Do not merely invert colors. Design both themes intentionally.
+
+## Typography
+
+Use a polished typography system.
+
+Consider:
+- Manrope.
+- Inter.
+- DM Sans.
+- DM Mono for technical values, coordinates, identifiers, and metrics.
+
+Use typography to establish hierarchy, not decoration.
+
+Numbers, scientific metrics, labels, map legends, tooltips, and technical metadata must be consistently styled and easy to read.
+
+## Motion and interaction
+
+Every animation must have a purpose.
+
+Create:
+- Smooth page transitions.
+- Subtle hover states.
+- Elegant button feedback.
+- Fluid panel expansion.
+- Smooth map camera movement.
+- Beautiful loading transitions.
+- Animated data updates where appropriate.
+- Natural transitions between selected buildings, regions, and datasets.
+
+Motion should feel intentional and premium, never distracting.
+
+Respect reduced-motion settings.
+
+**The application should feel smooth even when the user is moving between complex scientific workspaces.**
+
+# 3. FIRST: UNDERSTAND AND PROTECT THE EXISTING RESEARCH
+
+Repository:
+
+`C:\Projects\SeismoTwin`
+
+Frontend:
+
+`C:\Projects\SeismoTwin\frontend`
+
+Before modifying anything:
+
+1. Inspect the entire repository.
+2. Understand the existing frontend architecture.
+3. Understand the FastAPI backend.
+4. Inspect the available API endpoints.
+5. Inspect datasets, models, experiment outputs, research artifacts, and configuration.
+6. Understand existing completed work.
+7. Identify broken, incomplete, duplicated, disconnected, or obsolete application components.
+8. Identify what can be reused and what needs rebuilding.
+
+### CRITICAL DISTINCTION
+
+**Remaster the application from the beginning, NOT the scientific research.**
+
+The research, datasets, experiments, models, predictions, validation results, and scientific findings must be preserved.
+
+You may improve the architecture, implementation, data access, performance, and visualization of the existing research.
+
+You must not:
+- Delete research artifacts because they are inconvenient.
+- Replace actual research results with fabricated data.
+- Alter scientific results to make the interface appear better.
+- Claim a model performs better without experimental evidence.
+- Invent missing predictions, metrics, or datasets.
+- Replace actual backend responses with static mock data.
+- Re-run expensive experiments unnecessarily.
+- Break existing working functionality.
+
+Treat all existing scientific outputs as valuable research assets.
+
+If something is missing, investigate whether it can be recovered from the repository before deciding how to handle it.
+
+# 4. UNDERSTAND THE EXISTING SCIENTIFIC SYSTEM
+
+The following is known project context. Verify it against the actual repository before implementation.
+
+### Research dataset
+
+The building dataset contains approximately 30,122 buildings:
+
+| Region | Approximate buildings |
+|---|---:|
+| Antakya | 23,167 |
+| Jindires | 6,081 |
+| Nurdagi | 874 |
+
+Damage classes:
+- Class 1: 6,646
+- Class 2: 3,682
+- Class 3: 14,884
+- Class 4: 4,910
+
+Known feature fields:
+- `dem_raw`
+- `epicenter_raw`
+- `fault_raw`
+- `lithology_raw`
+- `pgv_raw`
+
+Coordinate processing includes EPSG:4326 to EPSG:32637 and 50-metre spatial folds.
+
+### Validation evidence
+
+Known evidence includes:
+- Microsoft Nurdagi: 758 mutual-best matches, approximately 86.73%; 637 matches at or above 90%.
+- UNOSAT Jindires: 245 matches out of 500.
+
+### Spatial graph
+
+Known graph statistics:
+- 30,122 nodes.
+- 351,434 undirected edges.
+- 702,868 directed edges.
+- Mean degree: 23.334.
+- Maximum degree: 146.
+- 87 isolated nodes.
+- Zero cross-region edges.
+
+### Model results
+
+Known baseline results:
+
+| Model | Accuracy | Balanced accuracy | Macro F1 |
+|---|---:|---:|---:|
+| MLP | 0.555242 | 0.355497 | 0.312899 |
+| GCN | 0.555275 | 0.355368 | 0.311509 |
+
+Additional research includes:
+- 12-configuration spatial ablation.
+- 361,464 predictions.
+- 700 paired rows.
+- Value-of-information thresholds q60/q75/q90.
+- Inspection budgets of 1%, 5%, and 10%.
+- Multiple inspection policies.
+- Containment parameters of 0.30, 0.50, 0.70, and 0.90.
+- 26,640 simulation records.
+- 3,000 bootstrap iterations.
+- Statistical comparisons and significance testing.
+
+These values are context, not permission to hardcode them.
+
+**Always use actual source artifacts and backend responses for displayed values.**
+
+# 5. BUILD A COHESIVE PRODUCT EXPERIENCE
+
+Design the application as one integrated product, not nine unrelated pages.
+
+Use a consistent global shell with:
+
+- Elegant navigation.
+- A refined top utility area.
+- Context-aware controls.
+- Search and navigation shortcuts.
+- Global region and dataset selection.
+- Theme switching.
+- User-friendly system status.
+- Consistent interaction patterns.
+- A contextual information inspector.
+
+Use a floating navigation rail or similarly refined navigation system if it improves the experience.
+
+Avoid overcrowding the screen.
+
+Each workspace must feel like part of the same product.
+
+## Required workspaces
+
+### A. Observatory
+
+The main landing experience.
+
+It should immediately communicate the state of the earthquake-impact research system.
+
+Include:
+- Selected study region.
+- Building coverage.
+- Damage distribution.
+- Model status.
+- Spatial network overview.
+- Inspection priorities.
+- Recent experiment activity.
+- Important research findings.
+- Data validation status.
+- System health.
+
+Use actual backend data.
+
+Present information in a visually beautiful, understandable manner.
+
+Create a compelling first impression without sacrificing scientific clarity.
+
+### B. Earth Explorer
+
+This should be one of the application's most impressive experiences.
+
+Build an interactive geographic exploration environment.
+
+Requirements:
+- Interactive map.
+- Geographic region selection.
+- Smooth zoom and pan.
+- Region boundaries.
+- Building footprints.
+- Terrain where available.
+- Fault and seismic-related contextual layers where actual data exists.
+- Layer controls.
+- Legends.
+- Search.
+- Geographic selection.
+- Building selection.
+- Contextual inspection.
+
+Explore MapLibre and deck.gl or other appropriate technologies.
+
+The user must be able to explore the study regions naturally.
+
+Do not use generic decorative maps.
+
+Use actual project geography and data.
+
+### C. Building Intelligence
+
+This workspace should make individual buildings central to the experience.
+
+The user must be able to:
+- Search for a building.
+- Select it on the map.
+- Open its detailed inspector.
+- See its geometry.
+- Understand its damage classification.
+- See its model prediction if available.
+- See confidence or uncertainty if actually available.
+- Inspect relevant input features.
+- Explore its spatial neighbours.
+- Understand its graph connectivity.
+- See inspection priority if calculated.
+- View its data provenance.
+
+Display building geometry at different levels of detail.
+
+Use actual footprints wherever available.
+
+For buildings with available height information, render realistic 3D extrusions.
+
+If heights are estimated, label them as estimates.
+
+Do not invent building attributes.
+
+### D. Spatial Network
+
+Build a visual environment for the actual building graph.
+
+Show:
+- Nodes.
+- Edges.
+- Connectivity.
+- Degree distribution.
+- Isolated buildings.
+- Neighbourhood relationships.
+- Region-specific networks.
+- Spatial clusters where supported.
+- Selected building and its neighbours.
+
+Use efficient rendering.
+
+Do not render hundreds of thousands of edges as expensive independent objects unnecessarily.
+
+Implement viewport filtering, aggregation, and level-of-detail strategies.
+
+### E. Inspection Intelligence
+
+Turn research-based inspection prioritization into an understandable operational experience.
+
+Display actual available strategies:
+- Random.
+- Highest uncertainty.
+- Highest spatial degree.
+- Uncertainty × connectivity.
+- Unweighted VOI.
+- Spatially weighted VOI.
+
+Support actual available budgets and thresholds.
+
+Allow the user to:
+- Select a strategy.
+- Select a region.
+- Select an inspection budget.
+- Compare strategies.
+- View prioritized buildings.
+- Inspect individual recommendations.
+- Visualize selected inspection targets.
+- Replay inspection ordering.
+- Compare policy outcomes.
+
+The replay must follow the actual computed policy ranking.
+
+Never fabricate a ranking or randomize the inspection order for visual effect.
+
+### F. Simulation Laboratory
+
+Build a real scientific experiment interface.
+
+Allow the user to configure supported parameters, submit experiments, monitor progress, inspect results, and compare scenarios.
+
+Support the actual parameters available in the research implementation.
+
+Include:
+- Scenario configuration.
+- Budget selection.
+- Strategy selection.
+- Containment parameter selection.
+- Cost assumptions.
+- Experiment execution.
+- Progress monitoring.
+- Run history.
+- Result comparison.
+- Statistical outputs.
+- Export.
+
+Long-running experiments must use a proper background-job workflow.
+
+Show real job states:
+- Queued.
+- Running.
+- Completed.
+- Failed.
+- Cancelled.
+
+Do not display fake progress.
+
+### G. Model Intelligence
+
+Build a scientific model analysis workspace.
+
+Show:
+- Available models.
+- Model versions.
+- Model status.
+- Evaluation metrics.
+- Confusion matrices where available.
+- Class-wise performance.
+- Macro F1.
+- Balanced accuracy.
+- Accuracy.
+- Ablation results.
+- Prediction distributions.
+- Uncertainty distributions.
+- Model comparisons.
+- Experiment provenance.
+
+Clearly distinguish:
+- Training metrics.
+- Validation metrics.
+- Test metrics.
+- Cross-validation results.
+- Predictions.
+- Observed labels.
+
+Never imply that the GCN is superior merely because it is more sophisticated.
+
+Scientific honesty is essential.
+
+### H. Research Evidence
+
+Build a dedicated space for scientific credibility.
+
+Show:
+- Dataset provenance.
+- Validation methodology.
+- Matching evidence.
+- Spatial graph construction.
+- Model methodology.
+- Ablation studies.
+- Statistical testing.
+- Bootstrap results.
+- Policy comparisons.
+- Limitations.
+- Reproducibility information.
+
+Make it understandable to both researchers and evaluators.
+
+Provide detailed technical information when requested without overwhelming the main interface.
+
+### I. Research Control Centre
+
+This is the operational control environment.
+
+Include:
+- Dataset management.
+- File uploads.
+- Data validation.
+- Model operations.
+- Inference operations.
+- Experiment execution.
+- Background jobs.
+- System health.
+- API status.
+- Logs.
+- Error visibility.
+- Export management.
+
+Every control must connect to a real backend operation.
+
+# 6. THE SIGNATURE EXPERIENCE: IMMERSIVE 3D BUILDING VISUALIZATION
+
+This is an important differentiating feature.
+
+I want to explore individual buildings and urban areas in an immersive 3D environment.
+
+The experience should be visually impressive, but scientifically responsible.
+
+### 3D environment
+
+Investigate and implement the best suitable combination of:
+- MapLibre.
+- deck.gl.
+- Three.js.
+- React Three Fiber.
+- Drei.
+- Rapier, where justified.
+
+Use:
+- Actual building footprints.
+- Available building heights.
+- Procedural geometry where appropriate.
+- Terrain elevation where available.
+- Efficient instancing.
+- Level of detail.
+- Frustum and viewport culling.
+- Selected-building detail views.
+
+### Building damage visualization
+
+Represent actual damage classifications through consistent visual encoding.
+
+Provide a way to inspect different damage states.
+
+Where appropriate, support:
+- Surface damage.
+- Cracks.
+- Facade degradation.
+- Structural deformation.
+- Tilted building appearance.
+- Falling debris.
+- Dust effects.
+- Collapse demonstrations.
+
+However, distinguish clearly between:
+
+1. Actual observed damage.
+2. Model-predicted damage.
+3. Procedural visual representations.
+4. Scientifically validated structural simulations.
+
+**Do not present a visual animation as a scientifically accurate earthquake structural simulation unless an appropriate validated structural model actually exists.**
+
+If no validated structural simulation exists, create an explicitly labelled illustrative damage-animation mode.
+
+The animation must be beautiful, controlled, and useful for explaining the concept.
+
+Do not sacrifice performance to make every building independently animated.
+
+The default city view should be efficient. Load detailed effects only for selected buildings or specific demonstration scenarios.
+
+# 7. COMPLETE BACKEND AND API INTEGRATION
+
+A beautiful frontend connected to incomplete APIs is not an acceptable result.
+
+Inspect the existing FastAPI application and implement or repair the backend functionality required by the final product.
+
+Reuse existing working endpoints.
+
+Create missing endpoints only when genuinely necessary.
+
+Build a consistent, typed API architecture.
+
+Required functional areas include:
+
+- Health.
+- Dashboard.
+- Regions.
+- Buildings.
+- Building geometry.
+- Spatial queries.
+- Map layers.
+- Models.
+- Inference.
+- Predictions.
+- Uncertainty.
+- Graph data.
+- Inspection policies.
+- Priority rankings.
+- Simulations.
+- Experiment results.
+- Background jobs.
+- Research evidence.
+- Dataset management.
+- Upload and validation.
+- Exports.
+
+The frontend must communicate with the actual backend through a central API client.
+
+Requirements:
+- Typed request and response models.
+- Centralized API configuration.
+- Correct environment variables.
+- Consistent error handling.
+- Loading states.
+- Empty states.
+- Retry behaviour where appropriate.
+- Request cancellation where appropriate.
+- No duplicated API logic.
+- No silent failures.
+
+Do not hide backend failures behind fabricated frontend data.
+
+If an endpoint is unavailable, expose the limitation clearly and implement it if the underlying research functionality supports it.
+
+# 8. DATA MANAGEMENT AND OPERATIONAL WORKFLOWS
+
+Implement practical data-management capabilities.
+
+Support appropriate formats where the existing processing pipeline permits them:
+- CSV.
+- GeoJSON.
+- Parquet.
+- GeoPackage.
+- Shapefile bundles.
+- Relevant raster formats.
+
+Validate:
+- File format.
+- File size.
+- Required columns.
+- Schema.
+- Coordinate reference system.
+- Geometry validity.
+- Missing values.
+- Data compatibility.
+
+Do not claim a format is supported until the backend can process it.
+
+Provide meaningful validation reports.
+
+The user should be able to understand what happened to an uploaded dataset.
+
+# 9. APPLICATION ARCHITECTURE AND PERFORMANCE
+
+The existing project uses a modern React and FastAPI stack.
+
+Inspect actual package versions and compatibility before changing dependencies.
+
+Known frontend technologies include:
+- React.
+- Vite.
+- TypeScript.
+- ECharts.
+- MapLibre.
+- Motion.
+- Lucide.
+
+Known backend technologies include:
+- FastAPI.
+- Pydantic.
+- GeoPandas.
+- Rasterio.
+- Shapely.
+- NetworkX.
+- PyTorch.
+
+Choose additional technologies only when they provide genuine value.
+
+Do not introduce unnecessary dependencies.
+
+### Performance requirements
+
+The system must work on a Windows laptop with approximately:
+- RTX 3050 6GB.
+- 16GB RAM.
+- Intel Core Ultra 7 155H.
+
+Design accordingly.
+
+Implement:
+- Lazy loading.
+- Code splitting.
+- Efficient rendering.
+- Data pagination.
+- Spatial queries.
+- Viewport-based loading.
+- Caching where appropriate.
+- Geometry simplification.
+- GPU resource disposal.
+- Adaptive visual quality.
+- On-demand rendering.
+- Efficient chart rendering.
+
+Avoid loading all building geometries and graph edges into the browser unnecessarily.
+
+Fix oversized frontend bundles and build warnings.
+
+Do not let the 3D experience make the rest of the application slow.
+
+# 10. CROSS-WORKSPACE INTERACTION
+
+All workspaces must share relevant application context.
+
+For example:
+
+1. The user selects Antakya in Earth Explorer.
+2. Building Intelligence automatically reflects Antakya.
+3. The user selects an individual building.
+4. The building inspector displays its actual available data.
+5. Spatial Network highlights its graph neighbours.
+6. Inspection Intelligence shows its actual priority if available.
+7. Model Intelligence displays the relevant prediction information.
+8. Research Evidence provides the corresponding methodology.
+
+This should feel like one integrated scientific environment.
+
+Avoid disconnected pages that independently maintain contradictory selections.
+
+# 11. PREMIUM PRODUCT POLISH
+
+This is where the difference between a functional application and an exceptional application becomes visible.
+
+Pay attention to every detail:
+
+- Consistent spacing.
+- Consistent iconography.
+- Carefully selected font weights.
+- Proper contrast.
+- Beautiful map legends.
+- Elegant tooltips.
+- Thoughtful contextual menus.
+- Refined panel transitions.
+- Excellent responsive behaviour.
+- Clear button hierarchy.
+- Consistent empty states.
+- Clear error states.
+- Smooth loading states.
+- Useful keyboard shortcuts.
+- Search experience.
+- Accessible controls.
+- No visual clutter.
+
+Use real information to create visually compelling compositions.
+
+Do not fill empty space with meaningless charts.
+
+Every chart, map, metric, and interaction must communicate something meaningful.
+
+The first screen should immediately feel like a professionally designed product.
+
+# 12. CINEMATIC INTRODUCTION AND PRESENTATION MODE
+
+Create an optional, short, skippable opening experience.
+
+Concept:
+
+1. Begin with an elegant Earth view.
+2. Transition toward the relevant study geography.
+3. Reveal the affected urban region.
+4. Introduce the building-level intelligence layer.
+5. Transition into the main observatory.
+
+Use actual project geography and available datasets.
+
+Do not invent live seismic activity or real-time events.
+
+The opening should be tasteful and short, not a long loading animation.
+
+Also create a presentation mode for demonstrations.
+
+It should guide a user through:
+- The research problem.
+- Study regions.
+- Building-level data.
+- Spatial graph.
+- Model predictions.
+- Inspection prioritization.
+- Simulation results.
+- Research evidence.
+- Practical value.
+
+Use actual project outputs.
+
+# 13. EXPORTS AND RESULTS
+
+Implement useful exports where technically feasible:
+
+- CSV.
+- GeoJSON.
+- PNG.
+- PDF reports.
+- Experiment summaries.
+- Inspection-priority lists.
+- Model evaluation reports.
+
+Exports must contain real data and meaningful metadata.
+
+# 14. TEST THE COMPLETE APPLICATION
+
+Do not stop after implementation.
+
+You must run the application and verify it.
+
+### Frontend
+- TypeScript checks.
+- Lint.
+- Production build.
+- Component tests where available.
+- API integration checks.
+- Navigation checks.
+- Interaction checks.
+
+### Backend
+- Import checks.
+- Unit tests.
+- API endpoint tests.
+- Data-loading checks.
+- Model-loading checks.
+- Simulation execution checks where practical.
+- Error-handling checks.
+
+### Full-stack
+- Start backend.
+- Verify health.
+- Start frontend.
+- Verify API connectivity.
+- Load actual dashboard data.
+- Load actual regions and buildings.
+- Select a building.
+- Inspect its information.
+- Load spatial graph information.
+- Test inspection workflows.
+- Test a supported experiment.
+- Verify result retrieval.
+- Test exports.
+- Inspect browser console.
+- Inspect terminal logs.
+
+Use a browser automation tool if available.
+
+Do not claim that something works unless you have actually tested it.
+
+### Final visual inspection
+
+Inspect every workspace.
+
+Look for:
+- Broken layouts.
+- Overlapping elements.
+- Inconsistent spacing.
+- Poor typography.
+- Missing icons.
+- Unresponsive controls.
+- Empty pages.
+- Fake content.
+- Console errors.
+- Slow transitions.
+- Incorrect data.
+- Unclear labels.
+
+Fix the issues you discover.
+
+# 15. WINDOWS STARTUP AND DELIVERY
+
+The finished project must be straightforward to launch.
+
+Create or repair a Windows startup workflow that:
+
+1. Starts the FastAPI backend.
+2. Waits for backend health.
+3. Starts the frontend.
+4. Displays the application URL.
+5. Displays useful errors if startup fails.
+
+Provide:
+- One-step startup script.
+- Stop script.
+- Environment variable template.
+- Clear setup instructions.
+- Dependency installation instructions.
+
+Do not expose secrets or overwrite existing environment files.
+
+The project must remain maintainable.
+
+# 16. EXECUTION RULES — COMPLETE IT IN ONE GO
+
+This section is extremely important.
+
+I do not want a planning-only response, a partial redesign, or an implementation that leaves major sections unfinished.
+
+**Execute the complete mission in one continuous run.**
+
+Follow this execution sequence internally:
+
+1. Audit the complete repository.
+2. Understand and protect the scientific research.
+3. Finalize the product architecture.
+4. Establish the visual design system.
+5. Rebuild and polish the complete frontend.
+6. Implement all required workspaces.
+7. Implement the 3D and geospatial experiences.
+8. Repair and complete backend APIs.
+9. Connect all frontend features to real APIs.
+10. Implement operational workflows.
+11. Implement performance optimizations.
+12. Implement startup and configuration.
+13. Run all available tests.
+14. Launch the application.
+15. Inspect every workspace.
+16. Fix all discovered issues.
+17. Repeat validation until the product is in its best achievable working state.
+18. Produce the final implementation report.
+
+These are internal execution stages, not separate deliverables.
+
+Do not stop after each stage to request permission.
+
+### Autonomy
+
+Make reasonable engineering and design decisions independently.
+
+Do not ask me to choose between libraries, component designs, colors, architectures, or implementation details unless there is a genuinely unavoidable blocker.
+
+Research official documentation and relevant implementation examples when necessary.
+
+Prefer the most appropriate, stable, performant solution.
+
+Do not install libraries just because they are fashionable.
+
+### Do not leave incomplete components
+
+Every visible navigation item must lead somewhere meaningful.
+
+Every button must perform its advertised action.
+
+Every interactive control must work.
+
+Every workspace must contain its actual functionality.
+
+Do not leave:
+- Placeholder pages.
+- Fake metrics.
+- Mock API responses.
+- Disconnected buttons.
+- Empty navigation destinations.
+- Unimplemented settings.
+- Fake progress bars.
+- Decorative-only controls.
+- Incomplete backend integrations.
+
+If a feature genuinely cannot be completed because the required scientific data or validated functionality does not exist, implement the best honest alternative and clearly communicate the limitation.
+
+### Persistent progress
+
+Create:
+
+`SEISMOTWIN_IMPLEMENTATION_STATUS.md`
+
+Maintain:
+- Completed work.
+- Remaining work.
+- Files modified.
+- APIs implemented.
+- Tests executed.
+- Known limitations.
+
+Use it to resume from the first incomplete task if execution is interrupted.
+
+Do not unnecessarily redo completed work.
+
+### Repository safety
+
+- Preserve existing research.
+- Protect uncommitted user work.
+- Do not use destructive Git commands.
+- Do not delete unknown files.
+- Do not overwrite secrets.
+- Avoid unnecessary migrations.
+- Keep the repository runnable.
+
+# 17. FINAL ACCEPTANCE CRITERIA
+
+The project is complete only when the following are satisfied to the extent supported by the existing research and environment.
+
+| Area | Required outcome |
+|---|---|
+| Visual design | Premium, coherent, refined product experience |
+| Navigation | All workspaces accessible |
+| Observatory | Actual research and system information |
+| Earth Explorer | Real geographic data |
+| Building Intelligence | Individual building inspection |
+| 3D | Efficient geographic and building visualization |
+| Spatial Network | Actual graph data |
+| Inspection Intelligence | Real policy rankings |
+| Simulation Laboratory | Real experiment workflow |
+| Model Intelligence | Actual model metrics and predictions |
+| Research Evidence | Traceable scientific evidence |
+| Control Centre | Functional operational tools |
+| Backend | Working APIs |
+| Frontend integration | No disconnected features |
+| Performance | Suitable for the target laptop |
+| Testing | Actual tests executed and reported |
+| Startup | Simple Windows launch workflow |
+| Documentation | Clear setup and implementation notes |
+
+## THE FINAL QUALITY STANDARD
+
+I want the result to feel like a real, carefully engineered scientific product—not a college project with a beautiful landing page.
+
+When someone opens SeismoTwin, the immediate impression should be:
+
+"This is a serious, professionally designed geospatial intelligence platform."
+
+When someone explores it, the experience should feel natural, smooth, and enjoyable.
+
+When someone inspects the science, the evidence should be transparent, reproducible, and honest.
+
+When someone operates it, the controls should work.
+
+When someone launches it, the frontend and backend should connect correctly.
+
+**Do not optimize for how much code you write. Optimize for the quality and completeness of the finished product.**
+
+Do not finish by merely telling me what you could implement.
+
+Implement it.
+
+Run it.
+
+Test it.
+
+Inspect it.
+
+Fix it.
+
+Deliver the best complete version of SeismoTwin that the existing research, hardware, and available environment can support.

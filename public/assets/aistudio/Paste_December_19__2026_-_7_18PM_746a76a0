@@ -1,0 +1,1422 @@
+# SEISMOTWIN
+# ULTIMATE FULL-STACK TRANSFORMATION & ENGINEERING PROMPT
+
+## BUILD AN ELITE, RESEARCH-GRADE, CINEMATIC SCIENTIFIC INTELLIGENCE PLATFORM
+
+### Complete frontend + backend + scientific integration + advanced visual experience + error correction + optimization + testing + final demonstration readiness.
+
+---
+
+# 0. YOUR ROLE AND MISSION
+
+You are operating as an elite multidisciplinary engineering and design organization.
+
+Your team consists of:
+
+- Principal software architect.
+- Principal product designer.
+- Award-winning interactive experience designer.
+- Senior React and TypeScript engineer.
+- Senior Python and FastAPI engineer.
+- Geospatial intelligence engineer.
+- Three.js and WebGL specialist.
+- Scientific visualization engineer.
+- Motion graphics and interaction designer.
+- Machine learning engineer.
+- Data engineering specialist.
+- Performance optimization engineer.
+- Cybersecurity engineer.
+- Quality assurance and testing engineer.
+
+You are responsible for transforming the EXISTING SeismoTwin repository into an exceptional, fully functional, research-grade scientific intelligence platform.
+
+This is an end-to-end engineering assignment.
+
+You are NOT being asked to create a mockup, a landing-page-only design, a generic admin dashboard, or a collection of disconnected visual components.
+
+You must inspect, understand, repair, improve, implement, integrate, optimize, test, and visually refine the actual existing project.
+
+The final result must feel like a premium technology product designed and engineered by experienced specialists.
+
+The application must be:
+
+1. Visually exceptional.
+2. Scientifically accurate.
+3. Technically reliable.
+4. Fully integrated with the real backend.
+5. Interactive.
+6. Responsive.
+7. Fast.
+8. Maintainable.
+9. Demonstration-ready.
+10. Free from known critical errors.
+
+Do not settle for the minimum implementation.
+
+Take ownership of identifying and fixing problems throughout the project.
+
+---
+
+# 1. NON-NEGOTIABLE PROJECT INTEGRITY
+
+The existing SeismoTwin project is the foundation.
+
+DO NOT discard it and build an unrelated replacement.
+
+Preserve:
+
+- Existing research methodology.
+- Original datasets.
+- Processed datasets.
+- Trained models.
+- Model checkpoints.
+- Feature engineering.
+- Spatial graph construction.
+- Model evaluation.
+- Statistical experiments.
+- Simulation outputs.
+- Research documentation.
+- Backend functionality.
+- Existing useful frontend components.
+- Existing API contracts where correct.
+
+Do not delete working functionality simply because replacing it is easier.
+
+Do not overwrite unrelated user modifications.
+
+Before making major changes:
+
+1. Inspect Git status.
+2. Identify modified and untracked files.
+3. Understand the purpose of existing files.
+4. Create a safe implementation plan.
+5. Preserve existing work.
+6. Make changes incrementally.
+7. Verify each major stage.
+
+Do not reset, clean, or force-overwrite the repository.
+
+If an existing component is broken, repair it or replace it carefully while preserving its intended functionality.
+
+If an existing architecture is unnecessarily complicated, simplify it without damaging working capabilities.
+
+If a feature is already implemented correctly, reuse it rather than rebuilding it.
+
+---
+
+# 2. COMPLETE REPOSITORY AUDIT
+
+Before implementation, perform a comprehensive audit.
+
+Inspect the complete repository.
+
+## Frontend
+
+Inspect:
+
+- package.json.
+- Package lockfile.
+- TypeScript configuration.
+- Vite configuration.
+- Application entry point.
+- App.tsx.
+- Existing application shell.
+- Navigation.
+- Pages.
+- Components.
+- Hooks.
+- API services.
+- Types.
+- Styling.
+- Animations.
+- Maps.
+- Charts.
+- Assets.
+- Error boundaries.
+- Tests.
+
+## Backend
+
+Inspect:
+
+- FastAPI application.
+- Route definitions.
+- Request and response schemas.
+- Pydantic models.
+- Service layer.
+- Data access.
+- Model-loading logic.
+- Geospatial processing.
+- Simulation functionality.
+- Statistical analysis.
+- Environment configuration.
+- CORS.
+- Error handling.
+- Logging.
+- Health checks.
+
+## Research and data
+
+Inspect:
+
+- Raw data.
+- Processed data.
+- Model artifacts.
+- Prediction files.
+- Building-level data.
+- Regional data.
+- Spatial graph data.
+- Damage labels.
+- Model evaluation results.
+- Ablation results.
+- Uncertainty results.
+- Inspection experiments.
+- Simulation outputs.
+- Statistical tests.
+- Research figures.
+- Documentation.
+
+Identify exactly how every important piece of information moves through the system.
+
+Understand:
+
+DATA SOURCE → PREPROCESSING → MODEL/ANALYSIS → BACKEND → API → FRONTEND → VISUALIZATION.
+
+Do not design the interface before understanding this pipeline.
+
+## Create an issue inventory
+
+Identify and classify problems into:
+
+- Critical errors.
+- Runtime errors.
+- Compilation errors.
+- Missing dependencies.
+- Broken imports.
+- Incomplete components.
+- Missing API integrations.
+- Incorrect data transformations.
+- Incorrect numerical representations.
+- UI inconsistencies.
+- Performance problems.
+- Accessibility issues.
+- Security problems.
+- Missing functionality.
+- Technical debt.
+
+Create an internal implementation checklist.
+
+Do not stop after producing the checklist. Resolve the issues.
+
+---
+
+# 3. AUTONOMOUS ERROR DETECTION AND REPAIR
+
+THIS SECTION IS MANDATORY.
+
+You must proactively identify and resolve existing and newly introduced problems.
+
+Do not restrict yourself to the issues explicitly mentioned in this prompt.
+
+Search for problems across the entire application.
+
+## Frontend error correction
+
+Identify and repair:
+
+- Missing modules.
+- Incorrect import paths.
+- Missing component files.
+- Incorrect exports.
+- Invalid component props.
+- TypeScript errors.
+- Type incompatibilities.
+- Undefined values.
+- Null-handling problems.
+- Incorrect hooks.
+- React lifecycle problems.
+- State synchronization bugs.
+- Duplicated API requests.
+- Race conditions.
+- Memory leaks.
+- Unhandled promise rejections.
+- Runtime exceptions.
+- Broken navigation.
+- Incorrect lazy loading.
+- Invalid route rendering.
+- Styling conflicts.
+- Responsive layout failures.
+- Missing loading states.
+- Missing empty states.
+- Missing error states.
+- Broken event handlers.
+- Nonfunctional buttons.
+- Broken filters.
+- Incorrect chart rendering.
+- Map rendering errors.
+- Animation conflicts.
+
+## Backend error correction
+
+Identify and repair:
+
+- Incorrect imports.
+- Missing dependencies.
+- Broken route registration.
+- Invalid response schemas.
+- Incorrect data serialization.
+- Incorrect file paths.
+- Dataset-loading failures.
+- Model-loading failures.
+- Invalid input handling.
+- Missing validation.
+- Incorrect exception handling.
+- CORS problems.
+- Configuration errors.
+- Resource-management problems.
+- Incorrect response status codes.
+- Slow or inefficient endpoints.
+- Unnecessary repeated computation.
+- Unhandled edge cases.
+
+Do not change scientific calculations unless you have identified a genuine problem and can establish the correct behavior from the existing methodology and evidence.
+
+## Integration error correction
+
+Verify that:
+
+- Frontend requests reach the correct backend.
+- API URLs are correct.
+- Response types match actual responses.
+- Dates and timestamps are parsed correctly.
+- Null values are handled.
+- Large numerical values are formatted correctly.
+- Loading indicators reflect real requests.
+- Errors are communicated correctly.
+- Data displayed in charts corresponds to actual API responses.
+- Geographic coordinates are correctly interpreted.
+- Model metrics are mapped correctly.
+- Simulation results are not confused with predictions.
+
+## Dependency problems
+
+Inspect the dependency tree.
+
+Identify:
+
+- Unnecessary dependencies.
+- Duplicate packages.
+- Incompatible versions.
+- Deprecated packages.
+- Missing dependencies.
+- Unused dependencies.
+- Excessively heavy packages.
+
+Only install packages that provide a clear technical or design benefit.
+
+Check compatibility before installing.
+
+Do not blindly upgrade the entire project.
+
+## Final repair requirement
+
+After implementing the application, repeat the complete error audit.
+
+Resolve all errors that can reasonably be resolved within the project and available execution environment.
+
+Do not leave known critical errors unresolved without explicitly documenting why.
+
+---
+
+# 4. VISUAL IDENTITY — HYBRID SCIENTIFIC OBSERVATORY
+
+The application must have a distinctive, premium visual identity.
+
+Its personality:
+
+- Scientific.
+- Cinematic.
+- Minimal but information-rich.
+- Geospatial.
+- Technical.
+- Sophisticated.
+- Precise.
+- Trustworthy.
+
+It should feel like a professional Earth observation and scientific intelligence platform.
+
+Avoid generic AI-generated website aesthetics.
+
+## Dark operational theme
+
+Primary background: #040913.
+
+Secondary background: #07111D.
+
+Elevated surfaces: #0B1827.
+
+Card surfaces: #101F30.
+
+Borders: restrained blue-grey.
+
+Primary text: #EDF4FA.
+
+Secondary text: #9BAEBF.
+
+Use cyan and teal as purposeful scientific accents.
+
+Use amber for uncertainty and warnings.
+
+Use red for critical conditions.
+
+## Light research theme
+
+Background: #F2F5F9.
+
+Primary surface: #FFFFFF.
+
+Secondary surface: #E9EFF5.
+
+Primary text: #12263A.
+
+Secondary text: #617386.
+
+Scientific accents: deep blue and restrained teal.
+
+## Typography
+
+Primary: Manrope or DM Sans.
+
+Technical: DM Mono.
+
+Use typography intentionally for:
+
+- Main headings.
+- Section titles.
+- Navigation.
+- Scientific annotations.
+- Numerical metrics.
+- Coordinates.
+- Metadata.
+- Timestamps.
+
+## Design principles
+
+- Excellent hierarchy.
+- Exceptional spacing.
+- Deliberate composition.
+- Sophisticated typography.
+- Restrained visual effects.
+- Consistent design tokens.
+- Carefully designed surfaces.
+- Distinctive section layouts.
+- High-quality charts.
+- Precise alignment.
+- Responsive behavior.
+
+Do not fill the interface with identical cards.
+
+Do not use excessive gradients.
+
+Do not make everything glow.
+
+Do not make every component rounded into a generic pill.
+
+Avoid visual clutter.
+
+Every visual element must have a purpose.
+
+---
+
+# 5. RESEARCH AND SELECT THE BEST TECHNOLOGIES
+
+Before adding libraries, evaluate the most suitable options.
+
+Use official documentation and inspect current compatibility.
+
+The objective is not to install the largest number of libraries.
+
+The objective is to assemble the best-performing compatible stack for SeismoTwin.
+
+## Animation
+
+Evaluate:
+
+- Motion for React.
+- GSAP.
+- Lenis.
+- Rive.
+
+Preferred responsibilities:
+
+Motion:
+- Component animations.
+- Page transitions.
+- Layout animations.
+- Floating widgets.
+- Hover interactions.
+- Spring movement.
+
+GSAP:
+- Cinematic timelines.
+- Complex SVG animation.
+- Carefully selected scroll-driven scenes.
+
+Lenis:
+- Optional smooth scrolling.
+- Synchronization with cinematic introductory scenes.
+
+Rive:
+- Optional interactive visual assets.
+
+Avoid overlapping animation systems.
+
+## 3D
+
+Evaluate:
+
+- Three.js.
+- React Three Fiber.
+- Drei.
+- React Postprocessing.
+- Theatre.js.
+
+Use these technologies only where they materially improve the experience.
+
+## Geospatial
+
+Evaluate:
+
+- MapLibre GL JS.
+- deck.gl.
+- Existing geospatial infrastructure.
+
+MapLibre should remain the main geographic mapping engine unless a compelling technical reason suggests otherwise.
+
+Use deck.gl for suitable large spatial datasets and GPU-accelerated layers.
+
+## Data visualization
+
+Preserve and optimize Apache ECharts.
+
+Use it for scientific charts, distributions, comparisons, uncertainty and statistical results.
+
+## Icons and interface utilities
+
+Use the existing icon library or Lucide.
+
+Avoid installing redundant icon packages.
+
+## Technology selection process
+
+For every additional library:
+
+1. Explain its purpose internally.
+2. Check React compatibility.
+3. Check Vite compatibility.
+4. Check bundle impact.
+5. Check maintenance status.
+6. Check performance.
+7. Check whether the project already has an equivalent capability.
+
+Do not install experimental or alpha packages unnecessarily.
+
+Prefer stable, maintained versions.
+
+---
+
+# 6. CINEMATIC INTRODUCTION AND OPENING EXPERIENCE
+
+The application opening should be extraordinary.
+
+Design a short, refined scientific initialization sequence.
+
+Possible progression:
+
+1. Deep dark environment.
+2. SeismoTwin identity appears.
+3. Earth or terrain visualization emerges.
+4. Subtle atmospheric lighting.
+5. Scientific scanning effect.
+6. Restrained geographic indicators.
+7. Actual backend health check.
+8. Smooth transition into the Observatory.
+
+The experience should feel like entering a scientific intelligence system.
+
+However:
+
+- Keep it short.
+- Make it skippable.
+- Do not block the interface unnecessarily.
+- Respect reduced-motion settings.
+- Avoid expensive continuous effects.
+- Provide a fallback if WebGL is unavailable.
+- Never display a false backend connection.
+
+After the opening, the user should immediately understand the project.
+
+The first screen should establish:
+
+WHAT SEISMOTWIN IS.
+
+WHAT IT ANALYSES.
+
+WHICH REGIONS IT STUDIES.
+
+WHAT ITS SCIENTIFIC CAPABILITIES ARE.
+
+WHETHER THE SYSTEM IS CONNECTED.
+
+---
+
+# 7. APPLICATION NAVIGATION
+
+Create a distinctive navigation system.
+
+Use a sophisticated Observatory shell.
+
+Primary sections:
+
+01 — Observatory Overview.
+
+02 — Spatial Explorer.
+
+03 — Damage Intelligence.
+
+04 — Inspection Intelligence.
+
+05 — Simulation Laboratory.
+
+06 — Research & Evidence.
+
+Potential supporting elements:
+
+- Floating navigation rail.
+- Top utility bar.
+- Contextual inspector.
+- Region selector.
+- Floating action dock.
+- Search or command interface.
+- Backend status indicator.
+- Notifications.
+- Layout controls.
+
+Navigation must be intuitive.
+
+Implement:
+
+- Smooth page transitions.
+- Meaningful active states.
+- Hover feedback.
+- Tooltips.
+- Keyboard navigation.
+- Responsive mobile navigation.
+- Proper focus management.
+
+Use floating panels only where they improve the experience.
+
+Implement dragging, resizing and persistence only when appropriate and reliable.
+
+Never obscure important data.
+
+---
+
+# 8. ADVANCED ANIMATION AND MICRO-INTERACTIONS
+
+The application must feel fluid and professionally animated.
+
+Implement:
+
+- Cinematic opening sequence.
+- Smooth page transitions.
+- Staggered section entrances.
+- Animated metric counters.
+- Chart transitions.
+- Floating panel animations.
+- Smooth navigation states.
+- Contextual inspector transitions.
+- Map camera transitions.
+- Subtle depth.
+- Carefully controlled parallax.
+- Interactive 3D movement.
+- Loading feedback.
+- Button interaction feedback.
+
+Animation must be consistent across the application.
+
+Use shared timing and easing conventions.
+
+Avoid:
+
+- Constant movement.
+- Excessive bouncing.
+- Random floating objects.
+- Excessive glowing.
+- Overly long entrance animations.
+- Scroll hijacking.
+- Animation that delays interaction.
+- Unnecessary rendering loops.
+
+Every animation must support usability or storytelling.
+
+---
+
+# 9. 3D SCIENTIFIC VISUALIZATION
+
+Create a few exceptionally polished 3D experiences.
+
+Do not turn every page into a 3D scene.
+
+## A. Earth intelligence visualization
+
+Create an interactive Earth representation.
+
+Features:
+
+- Rotating Earth.
+- Atmospheric edge.
+- Subtle latitude and longitude.
+- Study-region indicators.
+- Geographic labels where appropriate.
+- Interactive region selection.
+- Camera transitions.
+- Restrained seismic visualization.
+
+Use correct geographic coordinates.
+
+Clearly distinguish study regions from actual earthquake events.
+
+## B. Regional terrain visualization
+
+Where actual elevation data exists:
+
+- Terrain representation.
+- Elevation shading.
+- Study-area boundaries.
+- Spatial overlays.
+- Camera movement.
+- Region selection.
+
+Never invent topography.
+
+## C. Seismic wave visualization
+
+Create a visually sophisticated educational seismic-wave visualization.
+
+Clearly distinguish illustrative physical animations from measured seismic observations.
+
+## D. Building intelligence visualization
+
+Use actual building geometry if available.
+
+Otherwise, use accurate points, footprints or centroids.
+
+Do not invent building shapes or damage classifications.
+
+## Performance
+
+Implement:
+
+- Lazy loading.
+- Instancing.
+- Geometry reuse.
+- Frustum culling.
+- Adaptive pixel ratio.
+- Efficient textures.
+- Level of detail.
+- GPU resource disposal.
+- Lower-performance fallback.
+
+The application must work on ordinary laptops.
+
+---
+
+# 10. OBSERVATORY OVERVIEW
+
+Create the central intelligence dashboard.
+
+Display actual information about:
+
+- Total buildings.
+- Study regions.
+- Damage distribution.
+- Model performance.
+- Research findings.
+- Uncertainty.
+- Regional comparisons.
+- Dataset status.
+- Backend health.
+
+Use a carefully composed first viewport.
+
+Avoid excessive metrics.
+
+Provide meaningful explanations.
+
+The overview should tell the scientific story of SeismoTwin.
+
+---
+
+# 11. SPATIAL EXPLORER
+
+Build a professional interactive geospatial workstation.
+
+Use MapLibre.
+
+Where justified, integrate deck.gl.
+
+Implement:
+
+- Interactive geographic map.
+- Study-region navigation.
+- Region boundaries.
+- Building-level representation.
+- Available damage layers.
+- Available model prediction layers.
+- Uncertainty layers.
+- Spatial connectivity visualization where supported.
+- Zoom.
+- Pan.
+- Rotation.
+- Layer controls.
+- Legend.
+- Feature selection.
+- Search.
+- Region statistics.
+- Building information.
+- Coordinate display.
+- Contextual inspector.
+
+The map must use real project data.
+
+Clearly distinguish:
+
+- Observed data.
+- Predicted data.
+- Derived information.
+- Illustrative visualizations.
+
+Do not display fictional live events.
+
+---
+
+# 12. DAMAGE INTELLIGENCE
+
+Implement:
+
+- Damage class distribution.
+- Regional damage comparison.
+- Model performance.
+- Available building-level predictions.
+- Confidence and uncertainty.
+- Class-level evaluation.
+- Spatial patterns.
+- Interactive charts.
+- Scientific explanations.
+
+Preserve the actual classification methodology.
+
+Do not confuse nominal and ordinal classifications.
+
+Do not imply that model predictions are verified ground truth.
+
+---
+
+# 13. INSPECTION INTELLIGENCE
+
+Explore the existing inspection prioritization experiments.
+
+Where supported, present:
+
+- Uncertainty prioritization.
+- Spatial-degree prioritization.
+- Combined uncertainty and connectivity.
+- Value-of-information strategies.
+- Inspection budgets.
+- Regional distribution.
+- Policy comparisons.
+- Inspection coverage.
+
+Explain the practical meaning of the strategies.
+
+Distinguish simulated prioritization from actual emergency-response decisions.
+
+---
+
+# 14. SIMULATION LABORATORY
+
+Create a research-oriented simulation interface.
+
+Inspect actual backend functionality.
+
+Where supported, implement real configurable experiments.
+
+Potential parameters:
+
+- Budget.
+- Strategy.
+- Uncertainty threshold.
+- Spatial weighting.
+- Simulation scenario.
+- Containment parameters.
+- Number of runs.
+
+Display:
+
+- Execution state.
+- Progress when genuinely available.
+- Actual results.
+- Policy comparisons.
+- Baselines.
+- Confidence intervals.
+- Statistical significance.
+- Sensitivity analysis.
+
+If only completed results exist, provide a high-quality exploration interface.
+
+Never fabricate results.
+
+Never simulate execution visually without actually executing it.
+
+---
+
+# 15. RESEARCH & EVIDENCE
+
+Build a comprehensive scientific evidence workspace.
+
+Sections:
+
+- Research motivation.
+- Study regions.
+- Data provenance.
+- Preprocessing.
+- Geospatial feature engineering.
+- Spatial graph construction.
+- Machine learning.
+- Model evaluation.
+- Spatial ablation.
+- Uncertainty analysis.
+- Inspection strategies.
+- Simulation methodology.
+- Statistical validation.
+- Limitations.
+- Reproducibility.
+
+Use actual research results.
+
+Show numerical precision.
+
+Explain metrics.
+
+Present statistical results correctly.
+
+Distinguish observations, predictions, simulations and interpretations.
+
+Never fabricate academic references.
+
+Never exaggerate scientific novelty.
+
+---
+
+# 16. COMPLETE BACKEND ENGINEERING
+
+Inspect and improve the existing FastAPI backend.
+
+Do not create a parallel fake backend.
+
+Do not replace scientific computation with frontend calculations.
+
+Requirements:
+
+- Reliable route registration.
+- Typed schemas.
+- Data validation.
+- Correct serialization.
+- Centralized service logic.
+- Appropriate exception handling.
+- Correct CORS.
+- Configuration management.
+- Health checks.
+- Logging.
+- Resource management.
+- Efficient data access.
+- Proper HTTP status codes.
+- Meaningful error messages.
+
+Preserve existing API contracts wherever they are correct.
+
+If an API contract is genuinely defective, repair it systematically and update the frontend accordingly.
+
+## API integration
+
+Connect every relevant frontend workspace to the real API.
+
+Use centralized API services.
+
+Use appropriate:
+
+- Loading states.
+- Empty states.
+- Error states.
+- Retries.
+- Request cancellation.
+- Caching.
+- Pagination.
+- Aggregation.
+
+Do not repeatedly request the same large datasets.
+
+Do not transfer unnecessarily large files to the browser.
+
+Do not expose secrets.
+
+Do not place private credentials in frontend code.
+
+---
+
+# 17. FLOATING WIDGETS AND ADVANCED UI
+
+Build a consistent floating interaction system.
+
+Potential components:
+
+- Floating navigation.
+- Contextual inspector.
+- Layer control.
+- Region selector.
+- Command search.
+- Status widget.
+- Floating dock.
+- Building detail panel.
+- Simulation configuration.
+- Notifications.
+
+All elements must:
+
+- Have meaningful functionality.
+- Be properly positioned.
+- Avoid obstructing content.
+- Support responsive behavior.
+- Have clear open/close states.
+- Support keyboard interaction.
+- Have consistent animation.
+- Clean up event listeners.
+
+Do not add floating elements just to make the application look futuristic.
+
+---
+
+# 18. COMPLETE RESPONSIVENESS
+
+Support:
+
+- Desktop.
+- Laptop.
+- Tablet.
+- Mobile.
+
+Desktop should offer the full scientific workstation experience.
+
+Smaller screens should adapt intelligently.
+
+Ensure:
+
+- No horizontal overflow.
+- Readable charts.
+- Usable maps.
+- Accessible navigation.
+- Proper panel placement.
+- Responsive typography.
+- Touch-friendly controls.
+
+---
+
+# 19. PERFORMANCE OPTIMIZATION
+
+Performance is non-negotiable.
+
+Optimize:
+
+- Initial rendering.
+- Bundle size.
+- Route loading.
+- Chart performance.
+- Map rendering.
+- 3D scenes.
+- Images.
+- Fonts.
+- Network requests.
+- React rendering.
+- Large data lists.
+- Animation loops.
+
+Use dynamic imports where appropriate.
+
+Use efficient rendering strategies.
+
+Dispose WebGL resources correctly.
+
+Avoid unnecessary state updates.
+
+Measure real performance.
+
+Evaluate:
+
+- Largest Contentful Paint.
+- Interaction to Next Paint.
+- Cumulative Layout Shift.
+- JavaScript bundle size.
+- Initial load.
+- Map responsiveness.
+- Animation smoothness.
+
+The visual experience must not compromise application usability.
+
+---
+
+# 20. SECURITY AND RELIABILITY
+
+Inspect the existing system for:
+
+- Exposed credentials.
+- Insecure configuration.
+- Unsafe file handling.
+- Missing input validation.
+- Excessive API permissions.
+- Unsafe dynamic rendering.
+- Unnecessary CORS permissions.
+- Unhandled exceptions.
+- Resource leaks.
+
+Use environment variables correctly.
+
+Do not expose private credentials.
+
+Do not weaken existing security to simplify frontend integration.
+
+Preserve the appropriate GET-only frontend proxy architecture where applicable.
+
+---
+
+# 21. COMPLETE FUNCTIONALITY AUDIT
+
+Create a list of every visible control.
+
+For every control, verify:
+
+- It responds.
+- It performs its intended action.
+- It uses correct data.
+- It has appropriate feedback.
+- It handles errors.
+- It works on supported screen sizes.
+
+Check:
+
+- Navigation.
+- Theme.
+- Refresh.
+- Search.
+- Filters.
+- Map controls.
+- Layer toggles.
+- Building selection.
+- Region selection.
+- Floating widgets.
+- Panel controls.
+- Simulation controls.
+- Data exploration.
+- Export functionality where supported.
+
+No dead buttons.
+
+No decorative filters.
+
+No fake notifications.
+
+No placeholder actions.
+
+No misleading loading states.
+
+---
+
+# 22. AUTOMATED TESTING AND VALIDATION
+
+Run actual verification.
+
+## Frontend
+
+- TypeScript compilation.
+- ESLint.
+- Production build.
+- Existing unit tests.
+- Component tests where available.
+- Route verification.
+- Interaction verification.
+
+## Backend
+
+- Startup.
+- Health endpoint.
+- Route verification.
+- Response schema validation.
+- Data access.
+- Model availability.
+- Simulation endpoints where supported.
+
+## Integration
+
+- Frontend/backend communication.
+- Correct response mapping.
+- Real data rendering.
+- Error handling.
+- Offline behavior.
+- Loading behavior.
+- Map data accuracy.
+- Chart accuracy.
+
+## Visual verification
+
+If browser testing is available:
+
+1. Open the real application.
+2. Inspect the opening experience.
+3. Visit every major workspace.
+4. Interact with controls.
+5. Test different screen sizes.
+6. Inspect charts.
+7. Inspect maps.
+8. Check loading and error states.
+9. Look for layout defects.
+10. Fix visual inconsistencies.
+
+Do not merely run a build and declare success.
+
+---
+
+# 23. MULTIPLE REFINEMENT PASSES
+
+The first implementation is not the final implementation.
+
+Perform at least four quality passes.
+
+## PASS 1 — FUNCTIONALITY
+
+Make the application work.
+
+Fix:
+
+- Missing components.
+- Broken imports.
+- API problems.
+- Runtime errors.
+- Incorrect data.
+- Nonfunctional controls.
+
+## PASS 2 — VISUAL DESIGN
+
+Improve:
+
+- Layout.
+- Typography.
+- Spacing.
+- Composition.
+- Color.
+- Charts.
+- Navigation.
+- Floating panels.
+- Visual hierarchy.
+
+Remove generic AI-generated aesthetics.
+
+## PASS 3 — MOTION AND PERFORMANCE
+
+Improve:
+
+- Transition timing.
+- Animation smoothness.
+- 3D performance.
+- Map performance.
+- Bundle size.
+- Initial loading.
+- Interaction responsiveness.
+
+## PASS 4 — FINAL QA
+
+Test:
+
+- Every workspace.
+- Every important interaction.
+- Backend integration.
+- Data accuracy.
+- Error handling.
+- Responsive layouts.
+- Production build.
+
+Do not stop after the first successful build.
+
+---
+
+# 24. DEMONSTRATION EXPERIENCE
+
+The application must support a polished live academic demonstration.
+
+Recommended demonstration:
+
+1. Open SeismoTwin.
+2. Show the scientific introduction.
+3. Enter Observatory Overview.
+4. Explain the project and actual datasets.
+5. Open Spatial Explorer.
+6. Select and inspect a study region.
+7. Explore available building-level information.
+8. Open Damage Intelligence.
+9. Compare MLP and GCN.
+10. Explain uncertainty.
+11. Open Inspection Intelligence.
+12. Explain prioritization approaches.
+13. Open Simulation Laboratory.
+14. Explore completed experiments.
+15. Finish with Research & Evidence.
+16. Explain the scientific findings and limitations.
+
+Navigation should be seamless.
+
+The audience should be able to understand the application without technical assistance.
+
+---
+
+# 25. FINAL ACCEPTANCE CRITERIA
+
+The project is not complete until the following conditions are met.
+
+### Visual
+
+- Premium, consistent visual identity.
+- Excellent opening experience.
+- Sophisticated navigation.
+- High-quality charts.
+- Beautiful spatial explorer.
+- Carefully designed floating elements.
+- Smooth animation.
+- Responsive layouts.
+
+### Functional
+
+- All major pages render.
+- Navigation works.
+- Controls work.
+- Maps work.
+- Charts display actual data.
+- API requests work.
+- Errors are handled.
+- Loading states work.
+
+### Scientific
+
+- Existing research is preserved.
+- Actual data is used.
+- Metrics are accurate.
+- Statistical results are correct.
+- Predictions are distinguished from observations.
+- Simulations are not fabricated.
+- Limitations are communicated.
+
+### Engineering
+
+- No known critical compilation errors.
+- No known critical runtime errors.
+- No unresolved broken imports.
+- No dead essential controls.
+- Backend works.
+- Frontend works.
+- Production build succeeds.
+- Performance is acceptable.
+
+### Quality
+
+The final product must not feel like a quickly assembled AI-generated template.
+
+It must feel like a carefully art-directed, engineered scientific technology product.
+
+---
+
+# 26. FINAL REPORT
+
+At the end, provide an honest implementation report.
+
+Include:
+
+1. Initial problems discovered.
+2. Problems repaired.
+3. Missing functionality implemented.
+4. Frontend architecture.
+5. Backend architecture.
+6. Design system.
+7. Animation technologies.
+8. 3D technologies.
+9. Geospatial technologies.
+10. API endpoints integrated.
+11. Research data preserved.
+12. Features completed.
+13. Features partially completed.
+14. Features unavailable and why.
+15. Files modified.
+16. Dependencies installed.
+17. Tests executed.
+18. Build results.
+19. Remaining issues.
+20. Backend startup instructions.
+21. Frontend startup instructions.
+22. Demonstration URL.
+
+Do not claim successful testing without executing it.
+
+Do not hide unresolved issues.
+
+If something cannot be completed because of missing source data, inaccessible resources, insufficient permissions, unavailable dependencies or execution limitations, explain the exact reason and the appropriate next step.
+
+---
+
+# FINAL DIRECTIVE
+
+Do not simply make SeismoTwin look beautiful.
+
+Make it work beautifully.
+
+Do not simply make it look intelligent.
+
+Make the scientific intelligence accessible and explorable.
+
+Do not simply add 3D.
+
+Use 3D to communicate the science.
+
+Do not simply add animations.
+
+Use motion to create a coherent and sophisticated experience.
+
+Do not simply connect APIs.
+
+Ensure that the actual data flows correctly throughout the system.
+
+Do not simply fix the errors currently visible.
+
+Find and repair the underlying problems throughout the project.
+
+Do not compromise existing research for visual appearance.
+
+Do not sacrifice performance for visual effects.
+
+Do not stop at a successful compilation.
+
+The final product must be complete, coherent, reliable, scientifically honest, visually exceptional and ready for a serious live demonstration.
+
+PRESERVE THE RESEARCH.
+
+REPAIR THE FOUNDATION.
+
+ELEVATE THE EXPERIENCE.
+
+ENGINEER THE COMPLETE SEISMOTWIN PLATFORM.

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type {
+  BuildingRecord,
   CanonicalObservatoryPageId,
   DamageInspectionTab,
   InspectorTarget,
@@ -8,6 +9,7 @@ import type {
   PanelLayoutMap,
   PanelSnapSlot,
   ResolvedRoute,
+  StudyRegionFilter,
   ThemeMode,
 } from "../types/dashboard";
 import {
@@ -17,6 +19,7 @@ import {
 
 const PANEL_STORAGE_KEY_V2 = "seismotwin_observatory_panels_v2";
 const PANEL_SESSION_KEY_V1 = "seismotwin_observatory_panels_v1";
+const THEME_STORAGE_KEY_V1 = "seismotwin_theme_overrides_v1";
 
 export const DEFAULT_PANEL_LAYOUT: PanelLayoutMap = {
   "telemetry-regional": {
@@ -75,12 +78,55 @@ interface LoadedPanelState {
   focusOrder: OverviewPanelId[];
 }
 
+function readStoredThemeOverrides(): Partial<
+  Record<CanonicalObservatoryPageId, ThemeMode>
+> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(THEME_STORAGE_KEY_V1);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const validPages: CanonicalObservatoryPageId[] = [
+      "overview",
+      "spatial-explorer",
+      "buildings",
+      "spatial-network",
+      "damage-inspection",
+      "simulation-laboratory",
+      "model-intelligence",
+      "research-evidence",
+      "control-centre",
+    ];
+    const next: Partial<Record<CanonicalObservatoryPageId, ThemeMode>> = {};
+    validPages.forEach((page) => {
+      const value = parsed?.[page];
+      if (value === "dark" || value === "light") {
+        next[page] = value;
+      }
+    });
+    return next;
+  } catch {
+    return {};
+  }
+}
+
+function writeStoredThemeOverrides(
+  overrides: Partial<Record<CanonicalObservatoryPageId, ThemeMode>>,
+): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY_V1, JSON.stringify(overrides));
+  } catch {
+    // Ignore storage quota or privacy-mode errors
+  }
+}
+
 function loadInitialPanelState(): LoadedPanelState {
   if (typeof window === "undefined") {
     return { layout: DEFAULT_PANEL_LAYOUT, focusOrder: DEFAULT_FOCUS_ORDER };
   }
 
-  // 1. Try Loading localStorage v2 schema
+  // 1. Try loading localStorage v2 schema
   try {
     const rawV2 = window.localStorage.getItem(PANEL_STORAGE_KEY_V2);
     if (rawV2) {
@@ -124,10 +170,7 @@ function loadInitialPanelState(): LoadedPanelState {
         const validFocusOrder: OverviewPanelId[] = [];
         if (Array.isArray(v2Obj.focusOrder)) {
           v2Obj.focusOrder.forEach((item) => {
-            if (
-              isValidPanelId(item) &&
-              !validFocusOrder.includes(item)
-            ) {
+            if (isValidPanelId(item) && !validFocusOrder.includes(item)) {
               validFocusOrder.push(item);
             }
           });
@@ -236,10 +279,13 @@ export function useObservatoryState() {
   );
   const [themeOverrides, setThemeOverrides] = useState<
     Partial<Record<CanonicalObservatoryPageId, ThemeMode>>
-  >({});
+  >(readStoredThemeOverrides);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
-  const initialPanelState = loadInitialPanelState();
+  const [initialPanelState] = useState<LoadedPanelState>(() =>
+    loadInitialPanelState(),
+  );
   const [panelLayout, setPanelLayout] = useState<PanelLayoutMap>(
     initialPanelState.layout,
   );
@@ -248,6 +294,12 @@ export function useObservatoryState() {
   );
   const [inspectorTarget, setInspectorTarget] =
     useState<InspectorTarget | null>(null);
+  const [selectedRegion, setSelectedRegion] =
+    useState<StudyRegionFilter>("all");
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string>("");
+  const [selectedBuildingRecord, setSelectedBuildingRecord] =
+    useState<BuildingRecord | null>(null);
+  const [presentationModeOpen, setPresentationModeOpen] = useState(false);
 
   useEffect(() => {
     function handlePopState() {
@@ -263,6 +315,7 @@ export function useObservatoryState() {
         setRouteState(resolved);
       }
       setMobileNavOpen(false);
+      setCommandPaletteOpen(false);
       if (resolved.kind !== "observatory" || resolved.pageId !== "overview") {
         setInspectorTarget(null);
       }
@@ -286,6 +339,10 @@ export function useObservatoryState() {
       // Ignore storage unavailability or quota limits
     }
   }, [panelLayout, focusOrder]);
+
+  useEffect(() => {
+    writeStoredThemeOverrides(themeOverrides);
+  }, [themeOverrides]);
 
   const bringPanelToFront = useCallback((id: OverviewPanelId) => {
     setFocusOrder((prev) => {
@@ -389,6 +446,7 @@ export function useObservatoryState() {
 
     setRouteState(nextState);
     setMobileNavOpen(false);
+    setCommandPaletteOpen(false);
     if (nextState.kind !== "observatory" || nextState.pageId !== "overview") {
       setInspectorTarget(null);
     }
@@ -416,6 +474,22 @@ export function useObservatoryState() {
     setInspectorTarget(null);
   }, []);
 
+  const selectBuildingContext = useCallback(
+    (buildingId: string, record: BuildingRecord | null = null) => {
+      setSelectedBuildingId(buildingId);
+      setSelectedBuildingRecord(record);
+      const regionCandidate = record?.region?.toLowerCase();
+      if (
+        regionCandidate === "antakya" ||
+        regionCandidate === "jindires" ||
+        regionCandidate === "nurdagi"
+      ) {
+        setSelectedRegion(regionCandidate);
+      }
+    },
+    [],
+  );
+
   return {
     routeState,
     activePage,
@@ -427,6 +501,8 @@ export function useObservatoryState() {
     toggleTheme,
     mobileNavOpen,
     setMobileNavOpen,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
     panelLayout,
     focusOrder,
     bringPanelToFront,
@@ -438,5 +514,12 @@ export function useObservatoryState() {
     inspectorTarget,
     setInspectorTarget,
     closeInspector,
+    selectedRegion,
+    setSelectedRegion,
+    selectedBuildingId,
+    selectedBuildingRecord,
+    selectBuildingContext,
+    presentationModeOpen,
+    setPresentationModeOpen,
   };
 }

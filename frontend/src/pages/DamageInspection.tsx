@@ -1,16 +1,43 @@
 import { BrainCircuit, Target } from "lucide-react";
-import type { DamageInspectionTab } from "../types/dashboard";
+import type {
+  BuildingRecord,
+  DamageInspectionTab,
+  DashboardData,
+  PageId,
+  StudyRegionFilter,
+  ThemeMode,
+} from "../types/dashboard";
 import { DamageIntelligence } from "./DamageIntelligence";
 import { InspectionIntelligence } from "./InspectionIntelligence";
 
-interface DamageInspectionProps {
+export interface DamageInspectionProps {
   activeTab: DamageInspectionTab;
   onSelectTab: (tab: DamageInspectionTab) => void;
+  theme?: ThemeMode;
+  data?: DashboardData | null;
+  selectedRegion?: StudyRegionFilter;
+  onChangeRegion?: (region: StudyRegionFilter) => void;
+  onSelectBuilding?: (id: string, record: BuildingRecord | null) => void;
+  onNavigatePage?: (page: PageId) => void;
+  apiOnline?: boolean;
+  apiStatusCode?: number | null;
+  apiError?: string;
+  onRetry?: () => void;
 }
 
 export function DamageInspection({
   activeTab,
   onSelectTab,
+  theme = "dark",
+  data = null,
+  selectedRegion = "all",
+  onChangeRegion,
+  onSelectBuilding,
+  onNavigatePage,
+  apiOnline = false,
+  apiStatusCode = null,
+  apiError = "",
+  onRetry,
 }: DamageInspectionProps) {
   return (
     <div className="damage-inspection-module">
@@ -57,7 +84,14 @@ export function DamageInspection({
           role="tabpanel"
           aria-labelledby="tab-damage-intelligence"
         >
-          <DamageIntelligence />
+          <DamageIntelligence
+            theme={theme}
+            data={data}
+            apiOnline={apiOnline}
+            apiStatusCode={apiStatusCode}
+            apiError={apiError}
+            onRetry={onRetry}
+          />
         </div>
       ) : (
         <div
@@ -65,9 +99,20 @@ export function DamageInspection({
           role="tabpanel"
           aria-labelledby="tab-inspection-intelligence"
         >
-          <InspectionIntelligence />
+          <InspectionIntelligence
+            theme={theme}
+            selectedRegion={selectedRegion}
+            onChangeRegion={onChangeRegion}
+            onSelectBuilding={onSelectBuilding}
+            onNavigatePage={onNavigatePage}
+            apiOnline={apiOnline}
+            apiStatusCode={apiStatusCode}
+            apiError={apiError}
+            onRetry={onRetry}
+          />
         </div>
       )}
     </div>
   );
 }
+export default DamageInspection;

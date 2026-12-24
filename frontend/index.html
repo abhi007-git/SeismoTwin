@@ -6,62 +6,43 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="Research dashboard for earthquake building damage, prediction uncertainty, inspection prioritization, and hypothetical spatial disruption simulations across Antakya, Jindires, and Nurdagi."
+      content="Hybrid scientific observatory for earthquake building damage intelligence, uncertainty analysis, inspection prioritization, and simulation evidence across Antakya, Jindires, and Nurdagi."
     />
-    <meta property="og:title" content="SeismoTwin — Earthquake Intelligence Platform" />
+    <meta property="og:title" content="SeismoTwin — Hybrid Scientific Observatory" />
     <meta
       property="og:description"
-      content="Research dashboard for earthquake building damage, prediction uncertainty, inspection prioritization, and hypothetical spatial disruption simulations across Antakya, Jindires, and Nurdagi."
+      content="Research-grade earthquake building damage intelligence, uncertainty analysis, inspection prioritization, and simulation evidence across Antakya, Jindires, and Nurdagi."
     />
-    <title>SeismoTwin — Earthquake Intelligence Platform</title>
+    <title>SeismoTwin — Hybrid Scientific Observatory</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
     <script>
       (function () {
-        function norm(p) {
-          if (!p || p === "/") return "/";
-          var s = p.replace(/\/+$/, "");
-          return s === "" ? "/" : s;
-        }
-        var h = window.location.hash || "";
-        var pageId = null;
-        if (h.indexOf("#/") === 0) {
-          var frag = h.slice(1);
-          var qIdx = frag.indexOf("?");
-          var hp = norm(qIdx === -1 ? frag : frag.slice(0, qIdx));
-          if (hp === "/research-evidence" || hp === "/app/research-evidence") pageId = "research-evidence";
-          else if (hp === "/app" || hp === "/overview" || hp === "/app/overview") pageId = "overview";
-          else if (hp === "/spatial-explorer" || hp === "/app/spatial-explorer") pageId = "spatial-explorer";
-          else if (
-            hp === "/damage-intelligence" || hp === "/app/damage-intelligence" ||
-            hp === "/inspection-intelligence" || hp === "/app/inspection-intelligence" ||
-            hp === "/damage-inspection" || hp === "/app/damage-inspection"
-          ) pageId = "damage-inspection";
-          else if (hp === "/simulation-laboratory" || hp === "/app/simulation-laboratory") pageId = "simulation-laboratory";
-        } else {
-          var pn = norm(window.location.pathname || "/");
-          if (pn === "/app/research-evidence") pageId = "research-evidence";
-          else if (pn === "/app" || pn === "/app/overview") pageId = "overview";
-          else if (pn === "/app/spatial-explorer") pageId = "spatial-explorer";
-          else if (
-            pn === "/damage-intelligence" || pn === "/app/damage-intelligence" ||
-            pn === "/inspection-intelligence" || pn === "/app/inspection-intelligence" ||
-            pn === "/app/damage-inspection"
-          ) pageId = "damage-inspection";
-          else if (pn === "/app/simulation-laboratory") pageId = "simulation-laboratory";
-        }
-        var theme = pageId === "research-evidence" ? "light" : "dark";
-        if (pageId) {
-          try {
-            var raw = window.localStorage.getItem("seismotwin_theme_overrides_v1");
-            if (raw) {
-              var parsed = JSON.parse(raw);
-              if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-                var ov = parsed[pageId];
-                if (ov === "dark" || ov === "light") theme = ov;
-              }
-            }
-          } catch (_e) {}
-        }
         var root = document.documentElement;
+        var path = window.location.pathname || "/";
+        var hash = window.location.hash || "";
+        var isResearchRoute =
+          path.indexOf("/app/research-evidence") === 0 ||
+          hash.indexOf("#/research-evidence") === 0 ||
+          hash.indexOf("#/app/research-evidence") === 0;
+        var theme = isResearchRoute ? "light" : "dark";
+        try {
+          var raw = window.localStorage.getItem("seismotwin_theme_overrides_v1");
+          if (raw && path.indexOf("/app/") === 0) {
+            var overrides = JSON.parse(raw);
+            var key = path
+              .replace(/^\/app\//, "")
+              .split("/")[0]
+              .split("?")[0];
+            if (overrides && (overrides[key] === "dark" || overrides[key] === "light")) {
+              theme = overrides[key];
+            }
+          }
+        } catch (e) {}
         root.dataset.theme = theme;
         root.style.colorScheme = theme;
         root.style.backgroundColor = theme === "light" ? "#f2f5f9" : "#040913";

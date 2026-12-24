@@ -19,9 +19,13 @@ export const OBSERVATORY_ROUTE_PATHS: Record<
 > = {
   overview: "/app/overview",
   "spatial-explorer": "/app/spatial-explorer",
+  buildings: "/app/buildings",
+  "spatial-network": "/app/spatial-network",
   "damage-inspection": "/app/damage-inspection",
   "simulation-laboratory": "/app/simulation-laboratory",
+  "model-intelligence": "/app/model-intelligence",
   "research-evidence": "/app/research-evidence",
+  "control-centre": "/app/control-centre",
 };
 
 export function normalizePageId(page: PageId): {
@@ -177,6 +181,42 @@ function resolveLegacyHash(
         canonicalPath: `/app/spatial-explorer${effectiveSearch}`,
         needsReplace: true,
       };
+    case "/buildings":
+    case "/app/buildings":
+      return {
+        kind: "observatory",
+        pageId: "buildings",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/buildings${effectiveSearch}`,
+        needsReplace: true,
+      };
+    case "/spatial-network":
+    case "/app/spatial-network":
+      return {
+        kind: "observatory",
+        pageId: "spatial-network",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/spatial-network${effectiveSearch}`,
+        needsReplace: true,
+      };
+    case "/model-intelligence":
+    case "/app/model-intelligence":
+      return {
+        kind: "observatory",
+        pageId: "model-intelligence",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/model-intelligence${effectiveSearch}`,
+        needsReplace: true,
+      };
+    case "/control-centre":
+    case "/app/control-centre":
+      return {
+        kind: "observatory",
+        pageId: "control-centre",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/control-centre${effectiveSearch}`,
+        needsReplace: true,
+      };
     case "/damage-intelligence":
     case "/app/damage-intelligence":
       return {
@@ -294,6 +334,38 @@ export function resolveRouteFromLocation(
         pageId: "spatial-explorer",
         damageInspectionTab: "damage",
         canonicalPath: `/app/spatial-explorer${rawSearch}`,
+        needsReplace: hadTrailingSlash || rawHash !== "",
+      };
+    case "/app/buildings":
+      return {
+        kind: "observatory",
+        pageId: "buildings",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/buildings${rawSearch}`,
+        needsReplace: hadTrailingSlash || rawHash !== "",
+      };
+    case "/app/spatial-network":
+      return {
+        kind: "observatory",
+        pageId: "spatial-network",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/spatial-network${rawSearch}`,
+        needsReplace: hadTrailingSlash || rawHash !== "",
+      };
+    case "/app/model-intelligence":
+      return {
+        kind: "observatory",
+        pageId: "model-intelligence",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/model-intelligence${rawSearch}`,
+        needsReplace: hadTrailingSlash || rawHash !== "",
+      };
+    case "/app/control-centre":
+      return {
+        kind: "observatory",
+        pageId: "control-centre",
+        damageInspectionTab: "damage",
+        canonicalPath: `/app/control-centre${rawSearch}`,
         needsReplace: hadTrailingSlash || rawHash !== "",
       };
     case "/app/damage-inspection": {

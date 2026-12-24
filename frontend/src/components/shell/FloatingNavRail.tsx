@@ -2,14 +2,18 @@ import { useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, RefObject } from "react";
 import {
   BrainCircuit,
+  Building2,
   ChevronRight,
+  ClipboardCheck,
   FileText,
+  FlaskConical,
   Gauge,
   Map as MapIcon,
-  Network,
   PanelLeftClose,
   PanelLeftOpen,
+  SlidersHorizontal,
   Waves,
+  Waypoints,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -22,9 +26,13 @@ import { MOTION_TRANSITIONS } from "../../config/motion";
 const NAV_ICONS: Record<CanonicalObservatoryPageId, LucideIcon> = {
   overview: Gauge,
   "spatial-explorer": MapIcon,
-  "damage-inspection": BrainCircuit,
-  "simulation-laboratory": Network,
+  buildings: Building2,
+  "spatial-network": Waypoints,
+  "damage-inspection": ClipboardCheck,
+  "simulation-laboratory": FlaskConical,
+  "model-intelligence": BrainCircuit,
   "research-evidence": FileText,
+  "control-centre": SlidersHorizontal,
 };
 
 interface FloatingNavRailProps {
@@ -189,7 +197,7 @@ export function FloatingNavRail({
 
       <div className="nav-rail-footer">
         <span className="rail-shortcut-hint">
-          {isExpanded ? "KEYS 1–5 · ESC INSPECTOR" : "1–5"}
+          {isExpanded ? "KEYS 1–9 · ⌘K JUMP" : "1–9"}
         </span>
       </div>
     </aside>

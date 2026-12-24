@@ -1,10 +1,8 @@
 import {
   Activity,
-  AlertTriangle,
   BrainCircuit,
   Building2,
   Compass,
-  RefreshCw,
 } from "lucide-react";
 import type { RefObject } from "react";
 import type {
@@ -21,6 +19,7 @@ import {
   formatRegionName,
 } from "../services/dashboardApi";
 import { FloatingPanel } from "../components/shell/FloatingPanel";
+import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { MetricCard } from "../components/dashboard/MetricCard";
 import { RegionalInventory } from "../components/dashboard/RegionalInventory";
 import { DamageDistribution } from "../components/dashboard/DamageDistribution";
@@ -103,30 +102,13 @@ export function Overview({
   return (
     <div className="overview-observatory">
       {apiError && (
-        <div className="api-error-banner observatory-error-banner" role="alert">
-          <AlertTriangle size={18} aria-hidden="true" />
-          <div className="api-error-copy">
-            <strong>
-              {apiStatusCode === 503
-                ? "FastAPI Research Backend Not Configured (503)"
-                : "Backend Telemetry Unavailable"}
-            </strong>
-            <span>
-              {apiStatusCode === 503
-                ? `${apiError} Configure FASTAPI_BACKEND_URL on the server to connect the Python FastAPI service. No synthetic fallback data is shown.`
-                : `${apiError} Ensure the FastAPI backend server is configured and reachable.`}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="retry-button"
-            onClick={onRetry}
-            disabled={loading}
-          >
-            <RefreshCw size={13} className={loading ? "spin" : ""} />
-            <span>Retry</span>
-          </button>
-        </div>
+        <ErrorBanner
+          statusCode={apiStatusCode}
+          message={apiError}
+          loading={loading}
+          onRetry={onRetry}
+          className="observatory-error-banner"
+        />
       )}
 
       <div className="floating-panels-layer">

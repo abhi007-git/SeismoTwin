@@ -5,9 +5,13 @@ export const THEME_OVERRIDES_STORAGE_KEY = "seismotwin_theme_overrides_v1";
 const CANONICAL_OBSERVATORY_PAGE_IDS: readonly CanonicalObservatoryPageId[] = [
   "overview",
   "spatial-explorer",
+  "buildings",
+  "spatial-network",
   "damage-inspection",
   "simulation-laboratory",
+  "model-intelligence",
   "research-evidence",
+  "control-centre",
 ];
 
 export interface ThemeColorPalette {
@@ -226,6 +230,18 @@ export function resolveObservatoryPageForInitialTheme(
       case "/spatial-explorer":
       case "/app/spatial-explorer":
         return "spatial-explorer";
+      case "/buildings":
+      case "/app/buildings":
+        return "buildings";
+      case "/spatial-network":
+      case "/app/spatial-network":
+        return "spatial-network";
+      case "/model-intelligence":
+      case "/app/model-intelligence":
+        return "model-intelligence";
+      case "/control-centre":
+      case "/app/control-centre":
+        return "control-centre";
       case "/damage-intelligence":
       case "/app/damage-intelligence":
       case "/inspection-intelligence":
@@ -251,6 +267,14 @@ export function resolveObservatoryPageForInitialTheme(
       return "overview";
     case "/app/spatial-explorer":
       return "spatial-explorer";
+    case "/app/buildings":
+      return "buildings";
+    case "/app/spatial-network":
+      return "spatial-network";
+    case "/app/model-intelligence":
+      return "model-intelligence";
+    case "/app/control-centre":
+      return "control-centre";
     case "/damage-intelligence":
     case "/app/damage-intelligence":
     case "/inspection-intelligence":

@@ -1,9 +1,13 @@
 export type CanonicalObservatoryPageId =
   | "overview"
   | "spatial-explorer"
+  | "buildings"
+  | "spatial-network"
   | "damage-inspection"
   | "simulation-laboratory"
-  | "research-evidence";
+  | "model-intelligence"
+  | "research-evidence"
+  | "control-centre";
 
 export type LegacyPageId =
   | "damage-intelligence"
@@ -12,6 +16,8 @@ export type LegacyPageId =
 export type PageId = CanonicalObservatoryPageId | LegacyPageId;
 
 export type DamageInspectionTab = "damage" | "inspection";
+
+export type StudyRegionFilter = "all" | "antakya" | "jindires" | "nurdagi";
 
 export type PublicRouteId =
   | "portal-home"
@@ -24,7 +30,7 @@ export type ThemeMode = "dark" | "light";
 export interface NavItemConfig {
   id: CanonicalObservatoryPageId;
   label: string;
-  section: "INTELLIGENCE" | "DECISION SUPPORT" | "EVIDENCE";
+  section: "INTELLIGENCE" | "DECISION SUPPORT" | "EVIDENCE" | "SYSTEM";
   description: string;
 }
 
@@ -120,6 +126,124 @@ export interface DashboardData {
   fetchedAt: string;
 }
 
+export interface GeoJsonFeatureProperties {
+  building_id?: string | number;
+  region?: string;
+  damage_lev?: number | string;
+  damage_class?: number | string;
+  predicted_class?: number | string;
+  gcn_pred?: number | string;
+  mlp_pred?: number | string;
+  normalized_entropy?: number;
+  entropy?: number;
+  spatial_degree?: number;
+  [key: string]: unknown;
+}
+
+export interface GeoJsonGeometry {
+  type: "Point" | "MultiPoint" | "LineString" | "MultiLineString" | "Polygon" | "MultiPolygon";
+  coordinates: unknown;
+}
+
+export interface GeoJsonFeature {
+  type: "Feature";
+  geometry: GeoJsonGeometry | null;
+  properties: GeoJsonFeatureProperties | null;
+}
+
+export interface RegionGeoJsonCollection {
+  type: "FeatureCollection";
+  features: GeoJsonFeature[];
+  region?: string;
+  total?: number;
+}
+
+export interface BuildingRecord {
+  building_id: string | number;
+  region?: string;
+  damage_lev?: number | string;
+  damage_class?: number | string;
+  mlp_prediction?: number | string;
+  gcn_prediction?: number | string;
+  normalized_entropy?: number;
+  entropy?: number;
+  spatial_degree?: number;
+  disagreement?: boolean;
+  latitude?: number;
+  longitude?: number;
+  height_m?: number;
+  floors?: number;
+  footprint_area_m2?: number;
+  neighbors?: Array<string | number>;
+  [key: string]: unknown;
+}
+
+export interface BuildingsResponse {
+  items: BuildingRecord[];
+  total?: number;
+  offset?: number;
+  limit?: number;
+}
+
+export interface InspectionRankingRecord {
+  rank?: number;
+  building_id: string | number;
+  region?: string;
+  strategy?: string;
+  score?: number;
+  priority_score?: number;
+  normalized_entropy?: number;
+  spatial_degree?: number;
+  damage_lev?: number | string;
+  [key: string]: unknown;
+}
+
+export interface InspectionRankingsResponse {
+  strategy?: string;
+  region?: string;
+  budget?: number;
+  items: InspectionRankingRecord[];
+  total?: number;
+}
+
+export interface SimulationSummaryRecord {
+  policy?: string;
+  strategy?: string;
+  scenario?: string;
+  region?: string;
+  mean_loss?: number;
+  mean_score?: number;
+  ci_low?: number;
+  ci_high?: number;
+  runs?: number;
+  n_runs?: number;
+  [key: string]: unknown;
+}
+
+export interface SimulationArchiveResponse {
+  dataset?: string;
+  items: SimulationSummaryRecord[];
+  summary?: Record<string, unknown>;
+}
+
+export interface StatisticalComparisonRecord {
+  comparison?: string;
+  metric?: string;
+  model_a?: string;
+  model_b?: string;
+  statistic?: number;
+  p_value?: number;
+  adjusted_p_value?: number;
+  effect_size?: number;
+  significant?: boolean;
+  [key: string]: unknown;
+}
+
+export interface StatisticalComparisonsResponse {
+  items: StatisticalComparisonRecord[];
+  total?: number;
+}
+
 export type PanelSnapSlot =
   | "top-left"
   | "top-right"
@@ -166,3 +290,12 @@ export type InspectorTarget =
       buildingCount: number | null;
       health: HealthResponse | null;
     };
+
+export interface EndpointProbeResult {
+  endpoint: string;
+  label: string;
+  status: number | null;
+  ok: boolean;
+  latencyMs: number;
+  detail: string;
+}
