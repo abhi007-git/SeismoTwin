@@ -40,11 +40,12 @@ The startup script automatically:
 
 ### Stopping Local Processes
 ```powershell
-# Stop frontend/proxy on port 3000
+# Stop only processes started by start-seismotwin.ps1
 .\scripts\stop-seismotwin.ps1
 
-# Stop both port 3000 and FastAPI on port 8000
-.\scripts\stop-seismotwin.ps1 -IncludeBackend
+# Or stop just one service
+.\scripts\stop-seismotwin.ps1 -Target backend
+.\scripts\stop-seismotwin.ps1 -Target frontend
 ```
 
 ---

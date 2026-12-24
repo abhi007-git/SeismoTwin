@@ -1,27 +1,57 @@
 # SeismoTwin Windows PowerShell Stop Script
-# Stops Node/Express on port 3000, and optionally stops FastAPI on port 8000 with -IncludeBackend.
+# Stops ONLY the processes recorded by scripts/start-seismotwin.ps1 in logs/seismotwin-pids.json.
 param(
-  [int]$Port = 3000,
-  [int]$BackendPort = 8000,
-  [switch]$IncludeBackend
+  [ValidateSet("all", "frontend", "backend")]
+  [string]$Target = "all"
 )
 
-function Stop-Port([int]$TargetPort, [string]$Label) {
-  $connections = Get-NetTCPConnection -LocalPort $TargetPort -State Listen -ErrorAction SilentlyContinue
-  if (-not $connections) {
-    Write-Host "No $Label process is listening on port $TargetPort." -ForegroundColor Yellow
-    return
-  }
+$ErrorActionPreference = "Stop"
+$RepoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
+$PidFile = Join-Path $RepoRoot "logs\seismotwin-pids.json"
 
-  $pids = $connections | Select-Object -ExpandProperty OwningProcess -Unique
-  foreach ($procId in $pids) {
-    Write-Host "Stopping $Label PID $procId on port $TargetPort..." -ForegroundColor Cyan
-    Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue
-  }
-  Write-Host "Stopped $Label on port $TargetPort." -ForegroundColor Green
+if (-not (Test-Path $PidFile)) {
+  Write-Host "No PID ledger found at $PidFile. Nothing launched by start-seismotwin.ps1 is tracked." -ForegroundColor Yellow
+  exit 0
 }
 
-Stop-Port -TargetPort $Port -Label "SeismoTwin frontend/proxy"
-if ($IncludeBackend) {
-  Stop-Port -TargetPort $BackendPort -Label "FastAPI backend"
+$raw = Get-Content $PidFile -Raw -ErrorAction SilentlyContinue
+if (-not $raw -or -not $raw.Trim()) {
+  Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
+  Write-Host "PID ledger was empty. Cleaned up." -ForegroundColor Yellow
+  exit 0
+}
+
+$entries = @($raw | ConvertFrom-Json)
+$remaining = @()
+
+foreach ($entry in $entries) {
+  if ($Target -ne "all" -and $entry.role -ne $Target) {
+    $remaining += $entry
+    continue
+  }
+
+  $proc = Get-Process -Id $entry.pid -ErrorAction SilentlyContinue
+  if (-not $proc) {
+    Write-Host "$($entry.role) PID $($entry.pid) is already stopped." -ForegroundColor DarkGray
+    continue
+  }
+
+  # Safety check: verify process name still matches before terminating
+  if ($entry.name -and $proc.ProcessName -ne $entry.name) {
+    Write-Host "Skipping PID $($entry.pid): name changed ($($entry.name) -> $($proc.ProcessName))." -ForegroundColor Yellow
+    continue
+  }
+
+  Write-Host "Stopping $($entry.role) process tree (PID $($entry.pid), $($entry.name))..." -ForegroundColor Cyan
+  & taskkill.exe /PID $entry.pid /T /F 2>$null | Out-Null
+  if ($LASTEXITCODE -ne 0) {
+    Stop-Process -Id $entry.pid -Force -ErrorAction SilentlyContinue
+  }
+  Write-Host "Stopped $($entry.role) (PID $($entry.pid))." -ForegroundColor Green
+}
+
+if ($remaining.Count -gt 0) {
+  $remaining | ConvertTo-Json -Depth 4 | Set-Content -Path $PidFile -Encoding UTF8
+} else {
+  Remove-Item $PidFile -Force -ErrorAction SilentlyContinue
 }
