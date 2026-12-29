@@ -7,12 +7,9 @@ import test from "node:test";
 
 async function startProxyServer(envOverrides: Record<string, string>) {
   const port = 3100 + Math.floor(Math.random() * 500);
-  const tsxBin =
-    process.platform === "win32"
-      ? path.resolve("node_modules", ".bin", "tsx.cmd")
-      : path.resolve("node_modules", ".bin", "tsx");
-  const child = spawn(tsxBin, ["server.ts"], {
-    shell: process.platform === "win32",
+  const tsxCli = path.resolve("node_modules", "tsx", "dist", "cli.mjs");
+  const child = spawn(process.execPath, [tsxCli, "server.ts"], {
+    shell: false,
     env: {
       ...process.env,
       PORT: String(port),
@@ -40,16 +37,36 @@ async function startProxyServer(envOverrides: Record<string, string>) {
         reject(new Error(text));
       }
     });
+    child.once("exit", (code) => {
+      clearTimeout(timeout);
+      reject(new Error(`Server on port ${port} exited early with code ${code}`));
+    });
   });
 
   return {
     baseUrl: `http://127.0.0.1:${port}`,
     stop: async () => {
-      child.kill("SIGTERM");
+      if (child.exitCode === null && !child.killed) {
+        child.kill("SIGTERM");
+      }
       await new Promise<void>((resolve) => {
-        child.once("exit", () => resolve());
-        setTimeout(resolve, 1500);
+        if (child.exitCode !== null) {
+          resolve();
+          return;
+        }
+        const timer = setTimeout(() => {
+          if (child.exitCode === null) {
+            child.kill("SIGKILL");
+          }
+          resolve();
+        }, 1500);
+        child.once("exit", () => {
+          clearTimeout(timer);
+          resolve();
+        });
       });
+      child.stdout.destroy();
+      child.stderr.destroy();
     },
   };
 }
@@ -225,6 +242,7 @@ test("proxy handles normal 200 responses, base-path preservation, encoding rejec
     assert.equal(afterRes.status, 200);
   } finally {
     await proxy.stop();
+    upstream.closeAllConnections();
     upstream.close();
   }
 });
@@ -351,6 +369,7 @@ test("proxy enforces explicit POST allowlist, content-type, payload limits, and 
     assert.equal(arbitraryPost.headers.get("allow"), "GET");
   } finally {
     await proxy.stop();
+    upstream.closeAllConnections();
     upstream.close();
   }
 });

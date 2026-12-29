@@ -133,10 +133,10 @@ export function SystemPage() {
                 probes.map((p) => (
                   <tr key={p.endpoint}>
                     <td><strong>{p.label}</strong></td>
-                    <td><code>{p.endpoint}</code></td>
-                    <td><StatusPill tone={p.ok ? "ok" : "warn"} label={String(p.status ?? "ERR")} /></td>
-                    <td className="sx-mono">{p.latencyMs} ms</td>
-                    <td>{p.detail}</td>
+                    <td style={{ maxWidth: 280 }}><code style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>{p.endpoint}</code></td>
+                    <td style={{ whiteSpace: "nowrap" }}><StatusPill tone={p.ok ? "ok" : "warn"} label={String(p.status ?? "ERR")} /></td>
+                    <td className="sx-mono" style={{ whiteSpace: "nowrap" }}>{p.latencyMs} ms</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{p.detail}</td>
                   </tr>
                 ))
               ) : (
