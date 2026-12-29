@@ -91,7 +91,9 @@ export function normalizeApiBaseUrl(raw?: string | null): string {
     if (parsed.username || parsed.password) {
       return "";
     }
-    const cleanPath = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+    let cleanPath = parsed.pathname === "/" ? "" : parsed.pathname.replace(/\/+$/, "");
+    // Avoid double-prefixing /api/v1/api/v1/* if users paste the full API prefix
+    cleanPath = cleanPath.replace(/\/api(?:\/v1)?$/i, "");
     return `${parsed.origin}${cleanPath}`;
   } catch {
     return "";
@@ -202,6 +204,17 @@ async function fetchJson<T>(
       );
     }
 
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!/json/i.test(contentType)) {
+      const preview = (await response.text()).slice(0, 120).trim();
+      throw new DashboardApiError(
+        502,
+        preview.startsWith("<")
+          ? "Received HTML instead of JSON from /api/v1. Set VITE_API_BASE_URL (or FASTAPI_BACKEND_URL) to your running FastAPI server."
+          : `Expected JSON from ${url} but received ${contentType || "unknown content type"}.`,
+      );
+    }
+
     return (await response.json()) as T;
   } catch (err) {
     if (err instanceof DashboardApiError) throw err;
@@ -261,6 +274,17 @@ async function postJson<T>(
         response.status,
         detail,
         `API ${response.status}: ${detail}`,
+      );
+    }
+
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!/json/i.test(contentType)) {
+      const preview = (await response.text()).slice(0, 120).trim();
+      throw new DashboardApiError(
+        502,
+        preview.startsWith("<")
+          ? "Received HTML instead of JSON from /api/v1. Set VITE_API_BASE_URL (or FASTAPI_BACKEND_URL) to your running FastAPI server."
+          : `Expected JSON from ${url} but received ${contentType || "unknown content type"}.`,
       );
     }
 

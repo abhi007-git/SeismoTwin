@@ -202,7 +202,11 @@ if ($HealthyPath) {
       Save-StartedPid -Role "backend" -Proc $BackendProc -Port $BackendPort
       Write-Host "Started FastAPI backend (PID $($BackendProc.Id)). Waiting for health check..." -ForegroundColor Cyan
 
-      for ($i = 0; $i -lt 40; $i++) {
+      # Always point the Express proxy at the backend port we just launched,
+      # even if cold-start data loading is still finishing.
+      $env:FASTAPI_BACKEND_URL = $TargetBackendUrl
+
+      for ($i = 0; $i -lt 180; $i++) {
         Start-Sleep -Milliseconds 500
         if ($BackendProc.HasExited) {
           Write-Host "ERROR: FastAPI backend exited early (code $($BackendProc.ExitCode)). Inspect $BackendErrLog" -ForegroundColor Red
@@ -217,9 +221,8 @@ if ($HealthyPath) {
 
       if ($HealthyPath) {
         Write-Host "Backend healthy at $TargetBackendUrl$HealthyPath" -ForegroundColor Green
-        $env:FASTAPI_BACKEND_URL = $TargetBackendUrl
       } elseif (-not $BackendProc.HasExited) {
-        Write-Host "Warning: Backend process is running but did not respond to health checks yet. Inspect $BackendErrLog" -ForegroundColor Yellow
+        Write-Host "Warning: Backend process is running and warming up (not healthy after 90s yet). Inspect $BackendErrLog" -ForegroundColor Yellow
       }
     } else {
       Write-Host "Warning: No FastAPI(...) entry point found in src/, backend/, api/, app/, or root." -ForegroundColor Yellow

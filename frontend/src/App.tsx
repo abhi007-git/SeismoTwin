@@ -29,6 +29,7 @@ import type {
 import { AppShell } from "./components/shell/AppShell";
 import { CommandPalette } from "./components/shell/CommandPalette";
 import type { CommandItem } from "./components/shell/CommandPalette";
+import { ErrorBanner } from "./components/ui/ErrorBanner";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
 import { LoadingState } from "./components/ui/LoadingState";
 import { PublicSite } from "./pages/PublicSite";
@@ -297,6 +298,16 @@ export default function App() {
           wideContent={route.navId === "explore"}
         >
           <ErrorBoundary key={route.navId}>
+            {route.navId !== "overview" && apiError && (
+              <div style={{ marginBottom: 16 }}>
+                <ErrorBanner
+                  statusCode={apiStatusCode}
+                  message={apiError}
+                  loading={loading}
+                  onRetry={loadTelemetry}
+                />
+              </div>
+            )}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={route.navId}

@@ -28,6 +28,23 @@ test("normalizeApiBaseUrl strips trailing slashes and enforces safe HTTP(S) orig
     normalizeApiBaseUrl("http://127.0.0.1:8000/"),
     "http://127.0.0.1:8000",
   );
+  // Strip accidental trailing /api or /api/v1 to avoid double-prefixing /api/v1/api/v1/*
+  assert.equal(
+    normalizeApiBaseUrl("https://seismotwin-api.onrender.com/api/v1"),
+    "https://seismotwin-api.onrender.com",
+  );
+  assert.equal(
+    normalizeApiBaseUrl("https://seismotwin-api.onrender.com/api/v1/"),
+    "https://seismotwin-api.onrender.com",
+  );
+  assert.equal(
+    normalizeApiBaseUrl("https://seismotwin-api.onrender.com/api"),
+    "https://seismotwin-api.onrender.com",
+  );
+  assert.equal(
+    normalizeApiBaseUrl("https://api.example.org/seismotwin/api/v1/"),
+    "https://api.example.org/seismotwin",
+  );
   // Reject unsafe schemes, credentials, and malformed URLs
   assert.equal(normalizeApiBaseUrl("javascript:alert(1)"), "");
   assert.equal(normalizeApiBaseUrl("ftp://example.org"), "");

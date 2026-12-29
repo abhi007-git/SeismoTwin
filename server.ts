@@ -133,7 +133,13 @@ type PathValidationResult =
   | { kind: "not-found" };
 
 function parseUpstreamConfig(): UpstreamConfig | null {
-  const raw = process.env.FASTAPI_BACKEND_URL?.trim();
+  const explicit = process.env.FASTAPI_BACKEND_URL?.trim();
+  const raw =
+    explicit !== undefined && explicit !== ""
+      ? explicit
+      : process.env.NODE_ENV !== "production"
+        ? "http://127.0.0.1:8000"
+        : "";
   if (!raw) return null;
 
   try {

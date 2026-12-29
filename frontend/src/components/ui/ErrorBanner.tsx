@@ -76,6 +76,19 @@ function classifyError(
     };
   }
 
+  if (statusCode === 404) {
+    const baseDetail = trimmed
+      ? trimmed
+      : "The requested /api/v1 endpoint was not found.";
+    return {
+      title: "Backend API Not Connected (HTTP 404)",
+      detail: `${baseDetail} If deployed on Vercel or a static host, set VITE_API_BASE_URL to your live FastAPI backend URL (without /api/v1) and redeploy. For local use, start FastAPI on http://127.0.0.1:8000 and restart the dev server.`.trim(),
+      retryable: true,
+      variantClass: "st-error-http",
+      kind: "http-error",
+    };
+  }
+
   if (typeof statusCode === "number") {
     const baseDetail = trimmed
       ? trimmed
