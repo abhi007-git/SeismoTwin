@@ -3,11 +3,12 @@
 This document maps the actual FastAPI backend endpoints implemented in `src/api/dashboard_api.py` and `src/api/observatory_routes.py` (backed by `src/api/observatory_service.py`) to the Express reverse proxy (`server.ts`) and centralized frontend API client (`frontend/src/services/dashboardApi.ts`).
 
 > **Proxy Security Policy (`server.ts`):**
-> - All valid `GET /api/v1/*` routes are forwarded to `FASTAPI_BACKEND_URL`.
-> - Only the **4 explicitly allowlisted `POST` endpoints** implemented by `src/api/observatory_routes.py` are forwarded. All other mutating methods return **HTTP 405 Method Not Allowed**.
+> - All valid `GET /api/v1/*` routes are forwarded to `FASTAPI_BACKEND_URL` (in **development mode only**, an unset `FASTAPI_BACKEND_URL` defaults safely to `http://127.0.0.1:8000`; in production it fails closed with HTTP 503).
+> - Only the **6 explicitly allowlisted `POST` endpoints** implemented by `src/api/observatory_routes.py` are forwarded. All other mutating methods return **HTTP 405 Method Not Allowed**.
 > - Unexpected upstream `3xx` redirects return **HTTP 502 Bad Gateway**.
 > - Encoded path traversal (`%2e`, `%2f`, `%5c`, `%00`, `%25`), dot segments, and matrix semicolons return **HTTP 400 Bad Request**.
-> - When `FASTAPI_BACKEND_URL` is unset or invalid, all `/api/v1/*` routes return **HTTP 503 (`unconfigured`)**.
+> - When `FASTAPI_BACKEND_URL` is unset in production or invalid in any mode, all `/api/v1/*` routes return **HTTP 503 (`unconfigured`)**.
+> - On the frontend (`dashboardApi.ts`), `normalizeApiBaseUrl()` strips accidental trailing `/api` or `/api/v1` to avoid double-prefixing `/api/v1/api/v1/*`, and detects HTML/non-JSON responses cleanly as HTTP `502`.
 
 ## Core Dashboard Endpoints (`src/api/dashboard_api.py`)
 
@@ -34,7 +35,10 @@ This document maps the actual FastAPI backend endpoints implemented in `src/api/
 | `GET` | `/api/v1/graph/building/{building_id}/neighbors` | GET allowed | `hops` (1–2), `limit` (1–400) | `center_building_id`, `center_degree`, `hops`, `nodes[]`, `edges[]` | `fetchBuildingNeighbors` | Spatial Network |
 | `GET` | `/api/v1/graph/edges` | GET allowed | `region`, bbox, `limit` (1–3000) | `region`, `count`, `truncated`, `edges[]` | `fetchGraphEdges` | Spatial Network (client helper ready) |
 | `GET` | `/api/v1/models/registry` | GET allowed | — | `feature_order`, `models[]`, `mlp_pooled[]`, `gcn_folds[]`, `gcn_ablation[]` | `fetchModelRegistry` | Model Intelligence, Control Centre |
-| `POST` | `/api/v1/models/predict` | **Allowlisted POST** (64 KB, 30s, `application/json`) | `{ model_type: "mlp"\|"gcn", region, fold (1–5), loss_method?, building_id?, features? }` | `model_type`, `checkpoint`, `predicted_class`, `confidence`, `entropy`, `normalized_entropy`, `probabilities`, `input_features`, `subgraph_nodes`, `observed_damage_lev`, `provenance` | `predictWithModel` | Model Intelligence |
+| `POST` | `/api/v1/models/predict` | **Allowlisted POST** (64 KB, 60s, `application/json`) | `{ model_type: "mlp"\|"gcn", region, fold (1–5), loss_method?, building_id?, features? }` | `model_type`, `checkpoint`, `predicted_class`, `confidence`, `entropy`, `normalized_entropy`, `probabilities`, `input_features`, `subgraph_nodes`, `observed_damage_lev`, `provenance` | `predictWithModel` | Research (`?tab=models`) |
+| `POST` | `/api/v1/models/explain` | **Allowlisted POST** (64 KB, 60s, `application/json`) | `{ building_id, fold (1–5), region? }` | `building_id`, `region`, `checkpoint`, `fold`, `method`, `scope`, `predicted_class`, `predicted_probability`, `probabilities`, `contributions[]` (value, train mean/std, z-score, `delta_prob_vs_mean`, `input_x_gradient`, ±1 SD), `prioritization_context`, `plain_language_rationale[]`, `warnings[]` | `explainBuildingPrediction` | Assess (`?tab=record` — live explainability) |
+| `POST` | `/api/v1/inspection/compare` | **Allowlisted POST** (64 KB, 30s, `application/json`) | `{ strategies[] (2–6), allocation, budget_fraction (0–0.10), reliability (60\|75\|90), region? }` | `constraints`, `strategies[]`, `summaries[]` (incl. `unique_count`, mean entropy/degree/EVSI, disagreements), `overlap_matrix`, `jaccard_matrix`, `consensus_buildings[]`, `qualification` | `compareInspectionStrategies` | Prioritise (`Compare strategies` tab) |
+| `GET` | `/api/v1/experiments/robustness` | GET allowed | — | 7 completed experiment blocks: `feature_ablation`, `gcn_loss_ablation`, `voi_budget_stability`, `voi_reliability_stability`, `voi_strategy_overlap`, `gcn_fold_variation`, `external_validation` (each with `source_file`, `status`, `row_count`, `rows[]`, `note`) | `fetchRobustnessExperiments` | Research (`?tab=robustness`) |
 | `POST` | `/api/v1/jobs/simulations` | **Allowlisted POST** (64 KB, 30s, `application/json`) | `{ strategy, allocation, budget_fraction, reliability, containment_success_probability, infectious_duration, runs, max_steps, region? }` | `job_id`, `status`, `progress`, `completed_runs`, `total_runs`, `params`, `logs[]`, `result`, `error` | `createSimulationJob` | Simulation Laboratory |
 | `GET` | `/api/v1/jobs` | GET allowed | — | `jobs[]` | `fetchSimulationJobs` | Simulation Laboratory (client helper ready) |
 | `GET` | `/api/v1/jobs/{job_id}` | GET allowed | `job_id` | Job record object | `fetchSimulationJob` | Simulation Laboratory (polling) |

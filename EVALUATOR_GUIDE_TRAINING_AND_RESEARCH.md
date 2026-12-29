@@ -167,3 +167,20 @@ Always share these limitations transparently with evaluators:
 | `src/api/` | Live FastAPI backend (`dashboard_api.py`, `observatory_routes.py`, `observatory_service.py`) |
 | `models/` | All 90 trained PyTorch `.pt` checkpoints |
 | `experiments/` | Horizon-corrected simulation CSVs, ablation outputs, max-T statistics, uncertainty audits |
+
+---
+
+## 11. v3 Explainability, Strategy Comparison & Robustness Methods
+
+Added in commit `7a1479f` without modifying any original datasets, checkpoints, or experiment outputs:
+
+- **Building-level explainability (`POST /api/v1/models/explain`):**
+  - Loads saved `SpatialMLP` `.pt` weights (`{region}_fold_{fold}_mlp.pt`) with training-fold mean/std standardization.
+  - Computes **controlled baseline perturbation** (`ΔP_i = P(x)_{c*} - P(x_{-i})_{c*}` replacing feature `i` with training-fold mean `z_i = 0`), **±1 SD sensitivity**, and exact autograd **`Input × Gradient`** (`z_i · ∂logit_{c*} / ∂z_i`).
+  - Explicitly distinguishes **local individual sensitivity** from **global feature ablation**, and warns that feature influence is **non-causal**.
+- **Identical-constraint strategy comparison (`POST /api/v1/inspection/compare`):**
+  - Evaluates 2–6 ranking strategies on the **exact same** building population, region, budget fraction, allocation rule, and reliability quantile `q`.
+  - Returns exact pairwise **overlap counts**, **Jaccard similarity matrix** (`|A ∩ B| / |A ∪ B|`), **unique selections** (`|A \ ⋃_{B≠A} B|`), and top **consensus buildings** chosen by ≥2 strategies.
+- **Robustness & sensitivity aggregation (`GET /api/v1/experiments/robustness`):**
+  - Surfaces 7 real completed experiment artifacts: `spatial_feature_ablation` (`48` rows), `gcn_loss_ablation_50m` (`16` rows), `inspection_voi_budget_stability` (`180` rows), `inspection_voi_reliability_stability` (`36` rows), `inspection_voi_strategy_overlap` (`810` rows), `spatial_gcn_50m` fold variance (`18` rows), and `external_validation_confidence` (`Microsoft Nurdagi`: `834` total, `637 ≥90%` overlap; `UNOSAT Jindires`: `500` exact point matches, mean distance `1.056 m`).
+- **Note on external comparison vs. validation:** Microsoft Nurdagi and UNOSAT Jindires matches remain **external comparison evidence**, not exhaustive independent field validation.

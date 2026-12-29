@@ -73,37 +73,37 @@ The calm starting dashboard after clicking **Open application**:
 #### 2. Explore (`/app/explore`)
 Interactive geographic map built with **MapLibre GL** (works completely **offline**, zero dependency on external paid tile servers):
 - **Auto-loads Nurdagi's 874 real building polygons** as soon as the backend connects and zooms straight in.
+- Switch across **4 map analytics layers**: *Damage class* (exact footprints), *Uncertainty (entropy)*, *Model disagreement* (MLP ≠ GCN), and *50m graph degree* — each with a dynamic legend and tooltip noting visual patterns vs. statistical clusters.
 - Switch regions (**Antakya**, **Jindires**, **Nurdagi**, or **All regions overview**).
-- Choose **Load viewport sample** (fast points for huge cities like Antakya) or **Load GeoJSON** (exact polygon footprints, including `MultiPolygon`).
-- Filter by **Damage class (`1`–`4`)** and toggle region centroids.
-- Click any building polygon/point or search by ID (e.g., `NURDAGI_000026`) → inspect its summary on the right → click **Open in Assess** to jump directly to its full record.
+- Filter by **Damage class (`1`–`4`)**, **Min uncertainty**, **Min 50m degree**, **Disagreements only**, and toggle region centroids.
+- Click any building polygon/point or search by ID (e.g., `NURDAGI_000026`) → inspect its summary on the right → click **Open in Assess** to jump directly to its full record and explanation.
 - **Export GeoJSON** downloads the active layer.
 
 #### 3. Assess (`/app/assess`)
-Unified building-level damage, uncertainty, and neighborhood inspection with **3 tabs**:
-- **Building record:** Displays the selected building's recorded class, MLP prediction, GCN prediction, normalized entropy (uncertainty), whether the models disagree, 50m neighbor count, **class-probability bar chart**, expandable **Technical site & hazard features** (`dem_raw`, `epicenter_raw`, `fault_raw`, `lithology_raw`, `pgv_raw`, VOI scores), and an **optional lazy-loaded 3D structural preview** (clearly labeled as *illustrative*, not a CAD model). Exports JSON.
+Unified building-level damage, uncertainty, explainability, and neighborhood inspection with **3 tabs**:
+- **Building record:** Displays recorded class, MLP & GCN predictions, normalized entropy (`MethodTooltip`), model disagreement flag, 50m neighbor count, **class-probability bar chart**, **live SpatialMLP explainability** (`Why did the model predict this class?` — fold selector `1–5`, plain-language rationale bullets, diverging `ΔP` bar chart, exact `Input × Gradient` table, non-causal caveat), **Report (PDF)** export, expandable hazard features, and an **optional collapsed illustrative 3D preview**.
 - **Predictions & disagreements:** Auto-loads a real building table. Filter by **Region**, **Damage class**, and check **MLP/GCN disagreement only** (e.g., 66 disagreements in Nurdagi). Exports CSV.
 - **Spatial context (50m graph):** Auto-loads the real 50m graph summary (`30,122` nodes, `351,434` undirected edges, `702,868` directed edges, `87` isolated buildings), draws a live **1-hop ego-network** canvas around the selected building, and plots the **degree distribution histogram**.
 
 #### 4. Prioritise (`/app/prioritise`)
-A **guided 3-step inspection ranking workflow** that auto-loads default results immediately:
-1. **Choose a strategy** (each explained in plain language): *Spatially Weighted VOI*, *Unweighted VOI*, *Uncertainty × Connectivity*, *Highest Uncertainty (Entropy)*, *Highest Spatial Degree*, or *Random Baseline*.
-2. **Set scope & budget:** Region, allocation rule (*Global* vs. *Region-stratified*), inspection reliability `q` (`60%`, `75%`, `90%`), budget fraction (`1%`–`10%`), and rows returned.
-3. **Review ranked results:** Top-20 score bar chart, **deterministic step-by-step replay** (`←` / `→` / `Assess #N`), full table showing rank, degree, entropy, and EVSI score, CSV/JSON export, and one-click **Assess →** handoff.
+Two tabs for real inspection decision support:
+- **Ranked queue:** Guided 3-step ranking (6 plain-language strategies, *Global* vs. *Region-stratified*, reliability `q`, budget `1%`–`10%`), auto-loads default queue (`1,506` ranked), top-20 bar chart, deterministic step-by-step replay, CSV / **Report (PDF)** export, and one-click **Assess →** handoff.
+- **Compare strategies:** Multi-select **2 to 6 strategies** under **identical** population, budget, allocation, and reliability `q` (`POST /api/v1/inspection/compare`). Displays a grouped ECharts trade-off chart, **pairwise Jaccard overlap heatmap**, unique-selection counts, **consensus priority buildings** (selected by ≥2 strategies), and JSON / **Report (PDF)** export.
 
 #### 5. Simulate (`/app/simulate`)
 Interactive conditional disruption laboratory:
-- Configure **policy**, **region** (Nurdagi defaults first so trials finish in seconds!), and **budget fraction**, with collapsible **Advanced simulation parameters** (allocation, containment probability, duration, paired Monte Carlo trials).
+- Configure **policy**, **region** (Nurdagi defaults first so trials finish in seconds!), and **budget fraction**, with collapsible **Advanced simulation parameters** (allocation, containment probability with `MethodTooltip`, duration, paired Monte Carlo trials).
 - Click **Run real trials** → executes a **real background job on the Python backend** over the 50m CSR spatial graph (via allowlisted `POST /api/v1/jobs/simulations`). Tracks live status (`Queued → Running → Completed / Cancelled / Failed`) and supports real cancellation.
-- Displays **mean relative reduction**, **inspected budget**, and **mean affected buildings (policy vs. baseline)**.
+- Displays **mean relative reduction**, **inspected budget**, and **mean affected buildings (policy vs. baseline)**, plus JSON / **Report (PDF)** export.
 - **Archived experiment results** auto-load the real horizon-corrected experiment CSVs (`overall: 432`, `scenario: 3,996`, `best_policy: 72`, `run_metrics: 79,920`) with chart, table, and CSV export.
 
 #### 6. Research (`/app/research`)
-Readable academic evidence hub with **4 tabs**:
+Readable academic evidence hub with **5 tabs**:
 - **Methodology & data:** Features, CRS definitions (`EPSG:4326` display vs. `EPSG:32637` metric graph), verified regional table.
 - **Model comparison:** MLP vs. GCN grouped bar chart, **both confusion matrices**, **per-class Precision / Recall / F1 / Support table**, saved checkpoint registry loader (`15 MLP + 15 GCN` + ablation variants), and **live PyTorch inference** (`POST /api/v1/models/predict` on real `.pt` weights!).
+- **Robustness & ablations:** Auto-loads **7 completed experiment blocks** (`GET /api/v1/experiments/robustness`) — spatial feature ablation, GCN class-weighting loss ablation, fold-by-fold spatial CV variation, **external comparison matching confidence** (Microsoft Nurdagi `834` / `637 ≥90%`, UNOSAT Jindires `500` exact), and VOI reliability stability table.
 - **Statistical evidence:** Auto-loads the **54/54 audit verification strip**, **79,920 corrected runs**, **0 truncated runs**, and **720 paired max-T simultaneous bootstrap comparisons** (with exact `mean_paired_difference`, `95% max-T CI`, and `Includes 0?` columns).
-- **Limitations:** Clear responsible-use summary and **Export summary (.md)**.
+- **Limitations:** Clear responsible-use summary and **Export (.md)** / **Report (PDF)**.
 
 #### Secondary Utility: System & Diagnostics (`/app/system`)
 Accessible quietly from the bottom of the left sidebar:
@@ -111,21 +111,22 @@ Accessible quietly from the bottom of the left sidebar:
 - Displays the **Backend dataset registry** (every parquet, GeoJSON, and CSV table with row counts).
 - Provides an **In-memory CSV / GeoJSON schema audit** (`POST /api/v1/datasets/inspect-upload`) that validates files and Shapely geometries without ever modifying repository research data.
 
-### Helpful Extras
+### Helpful Extras (v3)
+- **Dismissible 6-step Quick Guide** on first visit (reopenable anytime via the **Guide** button in the top bar).
+- **EvidenceBadges & MethodToolTips** throughout the UI clearly separating *Verified from source*, *Generated by model*, *Simulated*, and *Comparison only* outputs, with plain-language metric explanations.
 - **Light / Dark / System theme toggle** in the top bar (global and saved automatically).
-- **Quick Jump (`Ctrl+K` / `Cmd+K`)** optional keyboard palette for fast navigation.
-- **Keyboard shortcuts `1`–`6`** jump directly between main workspaces.
+- **Quick Jump (`Ctrl+K` / `Cmd+K`)** optional keyboard palette and **`1`–`6`** workspace shortcuts.
 
 ---
 
 ## 4. Suggested 5-Minute Live Demo Script for Your Evaluator
 
 1. **Start on Home (`/`, 30 sec):** Show the green live badge (`30,122 buildings`) and click **Nurdagi** on the SVG map to jump straight into **Explore**.
-2. **Explore (45 sec):** Point out the real polygon footprints colored by damage class (`1`–`4`), filter to Class `4`, click one building, and click **Open in Assess**.
-3. **Assess (60 sec):** Show the building's real recorded class vs. MLP/GCN probabilities, open **Technical site & hazard features**, optionally open the **Illustrative 3D preview**, then click **Spatial context (50m graph)** to show its real 50m neighbor ego-network.
-4. **Prioritise (45 sec):** Show the 6 plain-language strategies, switch between *Global* and *Region-stratified*, point out the top-20 priority chart and **Assess →** handoff.
-5. **Simulate (60 sec):** Click **Run 5 real trials** on Nurdagi, watch the live job progress from *Queued → Running → Completed*, and show the real reduction vs. no-inspection baseline alongside the archived experiment chart.
-6. **Research (60 sec):** Show the **honest** MLP vs. GCN Macro-F1 (~31%), confusion matrices, run one live PyTorch prediction on `NURDAGI_000026`, and open **Statistical evidence** to show the `54/54` audit checks and `720` paired max-T bootstrap tests.
+2. **Explore (45 sec):** Show the 874 real Nurdagi footprints, toggle **Uncertainty (entropy)** and **Model disagreement** layer pills, filter to disagreements, and click **Open in Assess**.
+3. **Assess (60 sec):** Show the building's real recorded class vs. MLP/GCN probabilities, point out the live **Why did the model predict this class?** sensitivity chart & plain-language rationale, mention **Report (PDF)**, then glance at **Spatial context (50m graph)**.
+4. **Prioritise → Compare (60 sec):** Show the ranked queue, switch to **Compare strategies**, and highlight the **Jaccard overlap heatmap** and **consensus priority buildings** under identical constraints.
+5. **Simulate (45 sec):** Click **Run 5 real trials** on Nurdagi, watch the live job progress from *Queued → Running → Completed*, and compare with the archived experiment chart.
+6. **Research (60 sec):** Show honest MLP vs. GCN Macro-F1 (~31%), confusion matrices, open **Robustness & ablations** (feature ablation, GCN loss ablation, fold variance, external matching confidence), and **Statistical evidence** (`54/54` audit checks, `720` max-T tests).
 
 ---
 

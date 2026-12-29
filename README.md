@@ -37,8 +37,19 @@ SeismoTwin_Final/
 ├── requirements-dashboard.txt  # Core FastAPI dashboard dependencies
 ├── API_ENDPOINT_MAPPING.md     # Exact backend ↔ proxy ↔ frontend contract map
 ├── IMPLEMENTATION_STATUS.md    # Verified feature & test status
+├── V3_TRANSFORMATION_REPORT.md # v3 enhancements, science check & verification log
+├── EVALUATOR_GUIDE_WEBSITE.md  # Evaluator Guide (Part 1): Website & 5-min demo
+├── EVALUATOR_GUIDE_TRAINING_AND_RESEARCH.md # Evaluator Guide (Part 2): Training & science
 └── MERGE_REPORT.md             # Full merge log & conflict resolutions
 ```
+
+## Key Capabilities (v3)
+- **Live Building-Level Explainability** (`POST /api/v1/models/explain`) — controlled mean-masking perturbation + exact `Input × Gradient` on saved `SpatialMLP` weights.
+- **Spatial Uncertainty & Disagreement Explorer** (`/app/explore`) — Damage class, Uncertainty (entropy), Model disagreement, and 50m graph degree layers with dynamic legends and filters.
+- **Inspection Strategy Comparison Lab** (`POST /api/v1/inspection/compare`) — compare 2–6 strategies under identical constraints with Jaccard overlap heatmap and consensus priority buildings.
+- **Robustness & Sensitivity Lab** (`GET /api/v1/experiments/robustness`) — 7 completed experiment blocks (feature ablation, GCN loss ablation, fold variation, VOI stability, external matching confidence).
+- **Exportable Intelligence Reports** — print-to-PDF HTML reports (+ JSON/CSV) with provenance, assumptions, uncertainty, and scientific limitations.
+- **Trust & Onboarding** — `EvidenceBadge`, `MethodTooltip`, and optional dismissible 6-step `FirstVisitTour` (reopenable via header **Guide** button).
 
 ---
 
