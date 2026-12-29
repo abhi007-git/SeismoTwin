@@ -1,0 +1,29 @@
+{
+  "name": "seismotwin",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "frontend"
+  ],
+  "scripts": {
+    "dev": "tsx server.ts",
+    "build": "npm run build --workspace=frontend",
+    "lint": "npm run lint --workspace=frontend",
+    "start": "tsx server.ts",
+    "test:proxy": "tsx --test tests/routes.test.ts tests/server-proxy.test.ts",
+    "test:frontend": "tsx --test frontend/tests/dashboard-api.test.ts frontend/tests/theme-tokens.test.ts"
+  },
+  "dependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/three": "^0.187.0",
+    "express": "^5.3.0",
+    "three": "^0.187.0",
+    "tsx": "^4.23.15"
+  },
+  "devDependencies": {
+    "@types/jsdom": "^30.0.0",
+    "jsdom": "^31.0.1"
+  }
+}

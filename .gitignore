@@ -41,3 +41,7 @@ notebooks/
 # Local Python package artifacts
 *.egg-info/
 build/
+
+# Local archives and merged output copies
+SeismoTwin_Final/
+*.zip

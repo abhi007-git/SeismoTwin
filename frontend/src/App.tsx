@@ -1,391 +1,376 @@
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { MotionConfig } from "motion/react";
-import { Compass, ShieldAlert, BarChart3 } from "lucide-react";
-import type { DashboardData, PageId } from "./types/dashboard";
-import { NAV_ITEMS } from "./config/navigation";
-import { BOOT_SESSION_KEY } from "./config/motion";
+  ALL_NAV_ITEMS,
+  PRIMARY_NAV,
+} from "./config/navigation";
+import type { AssessTab, PrimaryNavId, ResearchTab } from "./config/navigation";
+import { VERIFIED_REGIONS } from "./config/regions";
+import { buildAppPath, resolveRouteFromLocation } from "./config/routes";
+import type { ResolvedAppRoute } from "./config/routes";
 import {
+  getSystemTheme,
+  readStoredThemePreference,
+  resolveEffectiveTheme,
+  writeStoredThemePreference,
+} from "./config/themeTokens";
+import type { ThemePreference } from "./config/themeTokens";
+import {
+  DashboardApiError,
   fetchDashboardData,
-  formatRegionName,
   isApiHealthy,
 } from "./services/dashboardApi";
-import { useObservatoryState } from "./hooks/useObservatoryState";
-import { ObservatoryShell } from "./components/shell/ObservatoryShell";
-import { BootSequence } from "./components/motion/BootSequence";
-import { PageTransition } from "./components/motion/PageTransition";
-import { Overview } from "./pages/Overview";
+import type {
+  BuildingRecord,
+  DashboardData,
+  StudyRegionFilter,
+  ThemeMode,
+} from "./types/dashboard";
+import { AppShell } from "./components/shell/AppShell";
+import { CommandPalette } from "./components/shell/CommandPalette";
+import type { CommandItem } from "./components/shell/CommandPalette";
+import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { LoadingState } from "./components/ui/LoadingState";
+import { PublicSite } from "./pages/PublicSite";
+import { OverviewPage } from "./pages/OverviewPage";
 
-const SpatialExplorer = lazy(() =>
-  import("./pages/SpatialExplorer").then((m) => ({
-    default: m.SpatialExplorer,
-  })),
-);
-const DamageIntelligence = lazy(() =>
-  import("./pages/DamageIntelligence").then((m) => ({
-    default: m.DamageIntelligence,
-  })),
-);
-const InspectionIntelligence = lazy(() =>
-  import("./pages/InspectionIntelligence").then((m) => ({
-    default: m.InspectionIntelligence,
-  })),
-);
-const SimulationLaboratory = lazy(() =>
-  import("./pages/SimulationLaboratory").then((m) => ({
-    default: m.SimulationLaboratory,
-  })),
-);
-const ResearchEvidence = lazy(() =>
-  import("./pages/ResearchEvidence").then((m) => ({
-    default: m.ResearchEvidence,
-  })),
-);
+const ExplorePage = lazy(() => import("./pages/ExplorePage").then((m) => ({ default: m.ExplorePage })));
+const AssessPage = lazy(() => import("./pages/AssessPage").then((m) => ({ default: m.AssessPage })));
+const PrioritisePage = lazy(() => import("./pages/PrioritisePage").then((m) => ({ default: m.PrioritisePage })));
+const SimulatePage = lazy(() => import("./pages/SimulatePage").then((m) => ({ default: m.SimulatePage })));
+const ResearchPage = lazy(() => import("./pages/ResearchPage").then((m) => ({ default: m.ResearchPage })));
+const SystemPage = lazy(() => import("./pages/SystemPage").then((m) => ({ default: m.SystemPage })));
 
-function shouldShowBootInitially(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    return false;
+function readInitialRoute(): ResolvedAppRoute {
+  if (typeof window === "undefined") {
+    return { kind: "public", routeId: "home", canonicalPath: "/", needsReplace: false };
   }
-  try {
-    return window.sessionStorage.getItem(BOOT_SESSION_KEY) !== "1";
-  } catch {
-    return false;
-  }
-}
-
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (
-    tag === "INPUT" ||
-    tag === "TEXTAREA" ||
-    tag === "SELECT" ||
-    target.isContentEditable
-  ) {
-    return true;
-  }
-  return Boolean(target.closest("[contenteditable='true']"));
+  return resolveRouteFromLocation(window.location.pathname, window.location.search, window.location.hash);
 }
 
 export default function App() {
-  const {
-    activePage,
-    selectPage,
-    activeTheme,
-    toggleTheme,
-    mobileNavOpen,
-    setMobileNavOpen,
-    panelLayout,
-    setPanelPosition,
-    setPanelSnap,
-    togglePanelMinimize,
-    resetPanelLayout,
-    isLayoutModified,
-    inspectorTarget,
-    setInspectorTarget,
-    closeInspector,
-  } = useObservatoryState();
+  const shouldReduceMotion = useReducedMotion();
+  const [route, setRoute] = useState<ResolvedAppRoute>(readInitialRoute);
+  const [themePref, setThemePref] = useState<ThemePreference>(readStoredThemePreference);
+  const [systemTheme, setSystemTheme] = useState<ThemeMode>(getSystemTheme);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
-  const [bootVisible, setBootVisible] = useState<boolean>(
-    shouldShowBootInitially,
-  );
+  // Shared cross-workspace scientific context
+  const [selectedRegion, setSelectedRegion] = useState<StudyRegionFilter>(() => {
+    if (typeof window === "undefined") return "all";
+    const r = new URLSearchParams(window.location.search).get("region")?.toLowerCase();
+    return r === "antakya" || r === "jindires" || r === "nurdagi" ? r : "all";
+  });
+  const [selectedBuildingId, setSelectedBuildingId] = useState(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("buildingId")?.trim() ?? "";
+  });
+  const [selectedBuildingRecord, setSelectedBuildingRecord] = useState<BuildingRecord | null>(null);
+
+  // Live API telemetry
   const [data, setData] = useState<DashboardData | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState("");
-  const [lastUpdated, setLastUpdated] = useState("");
-
+  const [apiStatusCode, setApiStatusCode] = useState<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const seqRef = useRef(0);
 
-  const runFetch = useCallback(async (signal: AbortSignal) => {
-    try {
-      const result = await fetchDashboardData(signal);
-      if (signal.aborted) return;
-
-      setData(result);
-      setApiError("");
-      setLastUpdated(
-        new Date(result.fetchedAt).toLocaleTimeString([], {
-          hour: "2-digit",
-          minute: "2-digit",
-          second: "2-digit",
-        }),
-      );
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") return;
-      setApiError(
-        error instanceof Error
-          ? error.message
-          : "Unable to connect to the SeismoTwin API.",
-      );
-    } finally {
-      if (!signal.aborted) {
-        setLoading(false);
-      }
-    }
-  }, []);
-
-  const loadDashboard = useCallback(async () => {
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    setLoading(true);
-    setApiError("");
-    await runFetch(controller.signal);
-  }, [runFetch]);
+  const effectiveTheme: ThemeMode = themePref === "system" ? systemTheme : resolveEffectiveTheme(themePref);
 
   useEffect(() => {
-    const controller = new AbortController();
-    abortRef.current = controller;
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = (e: MediaQueryListEvent) => setSystemTheme(e.matches ? "dark" : "light");
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
 
-    fetchDashboardData(controller.signal)
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setData(result);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    root.dataset.theme = effectiveTheme;
+    root.style.colorScheme = effectiveTheme;
+    root.style.backgroundColor = effectiveTheme === "dark" ? "#0f1318" : "#f7f8f8";
+  }, [effectiveTheme]);
+
+  const handleChangeTheme = useCallback((pref: ThemePreference) => {
+    setThemePref(pref);
+    writeStoredThemePreference(pref);
+  }, []);
+
+  const navigate = useCallback((path: string, replace = false) => {
+    if (typeof window === "undefined") return;
+    const url = new URL(path, window.location.origin);
+    const resolved = resolveRouteFromLocation(url.pathname, url.search, url.hash);
+    if (replace) window.history.replaceState({}, "", resolved.canonicalPath);
+    else window.history.pushState({}, "", resolved.canonicalPath);
+    const regParam = url.searchParams.get("region")?.toLowerCase();
+    if (regParam === "antakya" || regParam === "jindires" || regParam === "nurdagi") {
+      setSelectedRegion(regParam);
+    }
+    const bidParam = url.searchParams.get("buildingId")?.trim();
+    if (bidParam) setSelectedBuildingId(bidParam);
+    setRoute(resolved);
+    setMobileNavOpen(false);
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  useEffect(() => {
+    if (route.needsReplace && typeof window !== "undefined") {
+      window.history.replaceState({}, "", route.canonicalPath);
+    }
+  }, [route]);
+
+  useEffect(() => {
+    const onPop = () => setRoute(readInitialRoute());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const loadTelemetry = useCallback(() => {
+    abortRef.current?.abort();
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const seq = ++seqRef.current;
+    setLoading(true);
+    fetchDashboardData(ctrl.signal)
+      .then((res) => {
+        if (ctrl.signal.aborted || seq !== seqRef.current) return;
+        setData(res);
         setApiError("");
-        setLastUpdated(
-          new Date(result.fetchedAt).toLocaleTimeString([], {
-            hour: "2-digit",
-            minute: "2-digit",
-            second: "2-digit",
-          }),
-        );
+        setApiStatusCode(null);
       })
-      .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setApiError(
-          error instanceof Error
-            ? error.message
-            : "Unable to connect to the SeismoTwin API.",
-        );
+      .catch((err: unknown) => {
+        if (ctrl.signal.aborted || seq !== seqRef.current) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (err instanceof DashboardApiError) {
+          setApiStatusCode(err.status);
+          setApiError(err.detail || err.message);
+        } else {
+          setApiStatusCode(null);
+          setApiError(err instanceof Error ? err.message : "Unable to reach the backend API.");
+        }
       })
       .finally(() => {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
+        if (!ctrl.signal.aborted && seq === seqRef.current) setLoading(false);
       });
-
-    return () => {
-      controller.abort();
-    };
   }, []);
 
   useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        if (inspectorTarget) {
-          closeInspector();
-          return;
+    const ctrl = new AbortController();
+    abortRef.current = ctrl;
+    const seq = ++seqRef.current;
+    fetchDashboardData(ctrl.signal)
+      .then((res) => {
+        if (ctrl.signal.aborted || seq !== seqRef.current) return;
+        setData(res);
+        setApiError("");
+        setApiStatusCode(null);
+      })
+      .catch((err: unknown) => {
+        if (ctrl.signal.aborted || seq !== seqRef.current) return;
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        if (err instanceof DashboardApiError) {
+          setApiStatusCode(err.status);
+          setApiError(err.detail || err.message);
+        } else {
+          setApiStatusCode(null);
+          setApiError(err instanceof Error ? err.message : "Unable to reach the backend API.");
         }
-        if (mobileNavOpen) {
-          setMobileNavOpen(false);
-        }
-        return;
-      }
-
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isEditableElement(event.target)) return;
-
-      const idx = Number(event.key) - 1;
-      if (
-        Number.isInteger(idx) &&
-        idx >= 0 &&
-        idx < NAV_ITEMS.length &&
-        event.key >= "1" &&
-        event.key <= "6"
-      ) {
-        const targetPage: PageId = NAV_ITEMS[idx].id;
-        selectPage(targetPage);
-      }
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    inspectorTarget,
-    closeInspector,
-    mobileNavOpen,
-    setMobileNavOpen,
-    selectPage,
-  ]);
-
-  const handleBootComplete = useCallback(() => {
-    setBootVisible(false);
-    try {
-      window.sessionStorage.setItem(BOOT_SESSION_KEY, "1");
-    } catch {
-      // Ignore storage restrictions
-    }
+      });
+    return () => ctrl.abort();
   }, []);
 
-  const currentPageConfig =
-    NAV_ITEMS.find((item) => item.id === activePage) ?? NAV_ITEMS[0];
+  // Optional keyboard shortcuts (power-user only — all navigation is visible directly)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+        return;
+      }
+      if (e.key === "Escape") {
+        if (paletteOpen) setPaletteOpen(false);
+        else if (mobileNavOpen) setMobileNavOpen(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (route.kind === "app") {
+        const idx = Number(e.key) - 1;
+        if (idx >= 0 && idx < PRIMARY_NAV.length) navigate(PRIMARY_NAV[idx].path);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [paletteOpen, mobileNavOpen, route.kind, navigate]);
 
   const apiOnline = isApiHealthy(data?.health ?? null) && !apiError;
-  const buildingCount = data?.overview.building_count ?? null;
+  const buildingCount = data?.overview?.building_count ?? data?.health?.building_count ?? null;
 
-  const overviewDockContent = useMemo(() => {
-    if (activePage !== "overview") return null;
+  const handleSelectNav = useCallback(
+    (navId: PrimaryNavId) => navigate(buildAppPath(navId)),
+    [navigate],
+  );
 
-    const regions = data?.regions.regions ?? [];
-    const mlp = data?.overview.model_metrics?.mlp;
-    const gcn = data?.overview.model_metrics?.gcn;
+  const handleAssessBuilding = useCallback(
+    (id: string, record: BuildingRecord | null) => {
+      setSelectedBuildingId(id);
+      if (record) setSelectedBuildingRecord(record);
+      navigate("/app/assess?tab=record");
+    },
+    [navigate],
+  );
 
-    return (
-      <>
-        <div className="dock-group">
-          <span className="dock-label">
-            <Compass size={12} aria-hidden="true" />
-            REGIONS
-          </span>
-          {regions.map((region) => {
-            const selected =
-              inspectorTarget?.kind === "region" &&
-              inspectorTarget.regionName === region.region;
-            return (
-              <button
-                key={region.region}
-                type="button"
-                className={`dock-btn ${selected ? "active" : ""}`}
-                onClick={() =>
-                  setInspectorTarget(
-                    selected
-                      ? null
-                      : {
-                          kind: "region",
-                          regionName: region.region,
-                          regionSummary: region,
-                          totalBuildings: buildingCount,
-                        },
-                  )
-                }
-              >
-                {formatRegionName(region.region)}
-              </button>
-            );
-          })}
-        </div>
-
-        <span className="dock-sep" aria-hidden="true" />
-
-        <div className="dock-group">
-          <button
-            type="button"
-            className={`dock-btn ${
-              inspectorTarget?.kind === "model-evidence" ? "active" : ""
-            }`}
-            disabled={!mlp || !gcn}
-            onClick={() => {
-              if (!mlp || !gcn) return;
-              setInspectorTarget(
-                inspectorTarget?.kind === "model-evidence"
-                  ? null
-                  : { kind: "model-evidence", mlp, gcn },
-              );
-            }}
-          >
-            <BarChart3 size={12} aria-hidden="true" />
-            <span>Recall Evidence</span>
-          </button>
-
-          <button
-            type="button"
-            className={`dock-btn dock-btn-amber ${
-              inspectorTarget?.kind === "qualification" ? "active" : ""
-            }`}
-            onClick={() =>
-              setInspectorTarget(
-                inspectorTarget?.kind === "qualification"
-                  ? null
-                  : {
-                      kind: "qualification",
-                      uncertainty: data?.overview.uncertainty,
-                      researchQualification:
-                        data?.overview.research_qualification,
-                      buildingCount,
-                      health: data?.health ?? null,
-                    },
-              )
-            }
-          >
-            <ShieldAlert size={12} aria-hidden="true" />
-            <span>Qualification</span>
-          </button>
-        </div>
-      </>
-    );
-  }, [activePage, data, buildingCount, inspectorTarget, setInspectorTarget]);
+  const commandItems = useMemo<CommandItem[]>(
+    () => [
+      { id: "pub-home", label: "Public home & study overview", group: "Portal", hint: "/", onSelect: () => navigate("/") },
+      ...ALL_NAV_ITEMS.map((item, idx) => ({
+        id: `nav-${item.id}`,
+        label: item.label,
+        group: "Workspace",
+        hint: idx < PRIMARY_NAV.length ? `Key ${idx + 1}` : undefined,
+        onSelect: () => navigate(item.path),
+      })),
+      ...Object.values(VERIFIED_REGIONS).map((r) => ({
+        id: `reg-${r.region}`,
+        label: `Explore ${r.label}`,
+        group: "Region",
+        hint: `${r.centroidLat.toFixed(2)}°N`,
+        onSelect: () => navigate(`/app/explore?region=${r.region}`),
+      })),
+      { id: "t-light", label: "Switch to Light theme", group: "Appearance", onSelect: () => handleChangeTheme("light") },
+      { id: "t-dark", label: "Switch to Dark theme", group: "Appearance", onSelect: () => handleChangeTheme("dark") },
+      { id: "t-sys", label: "Use System theme", group: "Appearance", onSelect: () => handleChangeTheme("system") },
+      { id: "act-refresh", label: "Refresh backend telemetry", group: "Action", onSelect: loadTelemetry },
+    ],
+    [navigate, handleChangeTheme, loadTelemetry],
+  );
 
   return (
     <MotionConfig reducedMotion="user">
-      <BootSequence visible={bootVisible} onComplete={handleBootComplete} />
+      <CommandPalette open={paletteOpen} items={commandItems} onClose={() => setPaletteOpen(false)} />
 
-      <ObservatoryShell
-        activePage={activePage}
-        currentPageConfig={currentPageConfig}
-        onSelectPage={selectPage}
-        theme={activeTheme}
-        onToggleTheme={toggleTheme}
-        mobileNavOpen={mobileNavOpen}
-        onOpenMobileNav={() => setMobileNavOpen(true)}
-        onCloseMobileNav={() => setMobileNavOpen(false)}
-        onRefresh={() => void loadDashboard()}
-        onResetLayout={resetPanelLayout}
-        isLayoutModified={isLayoutModified}
-        loading={loading}
-        apiOnline={apiOnline}
-        apiError={apiError}
-        lastUpdated={lastUpdated}
-        buildingCount={buildingCount}
-        inspectorTarget={inspectorTarget}
-        onCloseInspector={closeInspector}
-        dockContent={overviewDockContent}
-      >
-        {(boundsRef) => (
-          <PageTransition pageKey={activePage}>
-            <Suspense
-              fallback={
-                <div className="route-fallback" role="status">
-                  Loading module…
-                </div>
-              }
-            >
-              {activePage === "overview" && (
-                <Overview
-                  data={data}
-                  loading={loading}
-                  apiError={apiError}
-                  onRetry={() => void loadDashboard()}
-                  theme={activeTheme}
-                  boundsRef={boundsRef}
-                  panelLayout={panelLayout}
-                  onPanelDragEnd={setPanelPosition}
-                  onPanelSnap={setPanelSnap}
-                  onPanelToggleMinimize={togglePanelMinimize}
-                  onInspect={setInspectorTarget}
-                />
-              )}
-              {activePage === "spatial-explorer" && <SpatialExplorer />}
-              {activePage === "damage-intelligence" && <DamageIntelligence />}
-              {activePage === "inspection-intelligence" && (
-                <InspectionIntelligence />
-              )}
-              {activePage === "simulation-laboratory" && (
-                <SimulationLaboratory />
-              )}
-              {activePage === "research-evidence" && <ResearchEvidence />}
-            </Suspense>
-          </PageTransition>
-        )}
-      </ObservatoryShell>
+      {route.kind === "public" && (
+        <PublicSite
+          routeId={route.routeId}
+          onNavigate={(p) => navigate(p)}
+          themePreference={themePref}
+          onChangeThemePreference={handleChangeTheme}
+          apiOnline={apiOnline}
+          buildingCount={buildingCount}
+        />
+      )}
+
+      {route.kind === "not-found" && (
+        <div className="sx-pub-page" style={{ justifyContent: "center", alignItems: "center", padding: 32 }}>
+          <div className="sx-card" style={{ maxWidth: 460, textAlign: "center" }}>
+            <h1 className="sx-page-title">Page not found</h1>
+            <p className="sx-page-desc">
+              <code>{route.requestedPath}</code> does not match a SeismoTwin page.
+            </p>
+            <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 18 }}>
+              <button type="button" className="sx-btn sx-btn-primary" onClick={() => navigate("/app/overview")}>Open app</button>
+              <button type="button" className="sx-btn" onClick={() => navigate("/")}>Home</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {route.kind === "app" && (
+        <AppShell
+          activeNav={route.navId}
+          onSelectNav={handleSelectNav}
+          onOpenPublicHome={() => navigate("/")}
+          onOpenSearch={() => setPaletteOpen(true)}
+          themePreference={themePref}
+          onChangeThemePreference={handleChangeTheme}
+          mobileNavOpen={mobileNavOpen}
+          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onCloseMobileNav={() => setMobileNavOpen(false)}
+          apiOnline={apiOnline}
+          apiStatusCode={apiStatusCode}
+          loading={loading}
+          onRefresh={loadTelemetry}
+          buildingCount={buildingCount}
+          wideContent={route.navId === "explore"}
+        >
+          <ErrorBoundary key={route.navId}>
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={route.navId}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={shouldReduceMotion ? undefined : { opacity: 0 }}
+                transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <Suspense fallback={<LoadingState message="Loading workspace…" lines={3} />}>
+                  {route.navId === "overview" && (
+                    <OverviewPage
+                      data={data}
+                      loading={loading}
+                      apiOnline={apiOnline}
+                      apiStatusCode={apiStatusCode}
+                      apiError={apiError}
+                      onRetry={loadTelemetry}
+                      theme={effectiveTheme}
+                      onNavigate={handleSelectNav}
+                      onExploreRegion={(reg) => navigate(`/app/explore?region=${reg}`)}
+                    />
+                  )}
+                  {route.navId === "explore" && (
+                    <ExplorePage
+                      theme={effectiveTheme}
+                      selectedRegion={selectedRegion}
+                      onChangeRegion={setSelectedRegion}
+                      onInspectBuilding={handleAssessBuilding}
+                      apiOnline={apiOnline}
+                    />
+                  )}
+                  {route.navId === "assess" && (
+                    <AssessPage
+                      theme={effectiveTheme}
+                      activeTab={route.assessTab}
+                      onChangeTab={(tab: AssessTab) => navigate(buildAppPath("assess", { assessTab: tab }))}
+                      selectedRegion={selectedRegion}
+                      onChangeRegion={setSelectedRegion}
+                      selectedBuildingId={selectedBuildingId}
+                      selectedBuildingRecord={selectedBuildingRecord}
+                      onSelectBuilding={(id, rec) => {
+                        setSelectedBuildingId(id);
+                        setSelectedBuildingRecord(rec);
+                      }}
+                      apiOnline={apiOnline}
+                    />
+                  )}
+                  {route.navId === "prioritise" && (
+                    <PrioritisePage
+                      theme={effectiveTheme}
+                      selectedRegion={selectedRegion}
+                      onChangeRegion={setSelectedRegion}
+                      onAssessBuilding={handleAssessBuilding}
+                    />
+                  )}
+                  {route.navId === "simulate" && (
+                    <SimulatePage theme={effectiveTheme} data={data} apiOnline={apiOnline} />
+                  )}
+                  {route.navId === "research" && (
+                    <ResearchPage
+                      theme={effectiveTheme}
+                      activeTab={route.researchTab}
+                      onChangeTab={(tab: ResearchTab) => navigate(buildAppPath("research", { researchTab: tab }))}
+                      data={data}
+                      apiOnline={apiOnline}
+                    />
+                  )}
+                  {route.navId === "system" && <SystemPage />}
+                </Suspense>
+              </motion.div>
+            </AnimatePresence>
+          </ErrorBoundary>
+        </AppShell>
+      )}
     </MotionConfig>
   );
 }

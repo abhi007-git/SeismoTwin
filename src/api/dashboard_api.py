@@ -1,4 +1,5 @@
 
+import os
 from pathlib import Path
 from math import floor
 from typing import Optional
@@ -101,18 +102,33 @@ app = FastAPI(
     version="1.0.0",
 )
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+]
+
+_env_cors = os.getenv("CORS_ALLOWED_ORIGINS") or os.getenv("ALLOWED_ORIGINS") or ""
+ALLOWED_CORS_ORIGINS = (
+    [origin.strip() for origin in _env_cors.split(",") if origin.strip()]
+    if _env_cors.strip()
+    else DEFAULT_CORS_ORIGINS
+)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:4173",
-        "http://127.0.0.1:4173",
-    ],
+    allow_origins=ALLOWED_CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+from src.api.observatory_routes import router as observatory_router  # noqa: E402
+
+app.include_router(observatory_router)
 
 
 # ============================================================
@@ -470,6 +486,7 @@ def region_geojson(region: str):
 def buildings(
     region: Optional[str] = None,
     damage_class: Optional[int] = Query(None, ge=1, le=4),
+    disagreement: Optional[bool] = None,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
 ):
@@ -483,6 +500,10 @@ def buildings(
         frame = frame[
             frame["damage_lev"] == damage_class
         ]
+
+    if disagreement is not None and "uncertainty_model_disagreement" in frame.columns:
+        mask = frame["uncertainty_model_disagreement"].astype(bool)
+        frame = frame[mask if disagreement else ~mask]
 
     total = len(frame)
 
@@ -502,6 +523,12 @@ def buildings(
             "uncertainty": clean_value(
                 row["uncertainty_normalized_entropy"]
             ),
+            "disagreement": clean_value(
+                bool(row["uncertainty_model_disagreement"])
+            ) if "uncertainty_model_disagreement" in row.index else None,
+            "spatial_degree": clean_value(
+                row["inspection_spatial_degree"]
+            ) if "inspection_spatial_degree" in row.index else None,
             "inspection_score": clean_value(
                 row["inspection_uncertainty_connectivity_score"]
             ),
@@ -938,9 +965,12 @@ def statistical_comparisons(
 if __name__ == "__main__":
     import uvicorn
 
+    host = os.getenv("HOST", "127.0.0.1")
+    port = int(os.getenv("PORT", "8000"))
+    reload_flag = os.getenv("UVICORN_RELOAD", "true").lower() in ("1", "true", "yes")
     uvicorn.run(
         "src.api.dashboard_api:app",
-        host="127.0.0.1",
-        port=8000,
-        reload=True,
+        host=host,
+        port=port,
+        reload=reload_flag,
     )

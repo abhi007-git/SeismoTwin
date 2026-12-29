@@ -1,46 +1,76 @@
-import type { NavItemConfig } from "../types/dashboard";
+export type PrimaryNavId =
+  | "overview"
+  | "explore"
+  | "assess"
+  | "prioritise"
+  | "simulate"
+  | "research"
+  | "system";
 
-export const NAV_ITEMS: NavItemConfig[] = [
+export type AssessTab = "record" | "predictions" | "network";
+export type ResearchTab = "methodology" | "models" | "statistics" | "limitations";
+export type PublicRouteId = "home" | "methodology" | "study-regions" | "capabilities";
+
+export interface NavItemDef {
+  id: PrimaryNavId;
+  label: string;
+  path: string;
+  description: string;
+  secondary?: boolean;
+}
+
+export const PRIMARY_NAV: NavItemDef[] = [
   {
     id: "overview",
     label: "Overview",
-    section: "INTELLIGENCE",
-    description:
-      "Post-earthquake regional inventory, damage label distribution, and out-of-fold spatial validation telemetry.",
+    path: "/app/overview",
+    description: "What SeismoTwin covers, key findings, and where to begin.",
   },
   {
-    id: "spatial-explorer",
-    label: "Spatial Explorer",
-    section: "INTELLIGENCE",
-    description:
-      "Inspect verified building footprints, regional boundaries, and spatial graph attributes across study regions.",
+    id: "explore",
+    label: "Explore",
+    path: "/app/explore",
+    description: "Interactive map of Antakya, Jindires, and Nurdagi building footprints.",
   },
   {
-    id: "damage-intelligence",
-    label: "Damage Intelligence",
-    section: "INTELLIGENCE",
-    description:
-      "Examine class-level precision/recall behaviour, confusion matrices, and predictive uncertainty.",
+    id: "assess",
+    label: "Assess",
+    path: "/app/assess",
+    description: "Building records, model predictions, uncertainty, and spatial context.",
   },
   {
-    id: "inspection-intelligence",
-    label: "Inspection Intelligence",
-    section: "DECISION SUPPORT",
-    description:
-      "Compare uncertainty, spatial degree, and value-of-information inspection prioritisation strategies.",
+    id: "prioritise",
+    label: "Prioritise",
+    path: "/app/prioritise",
+    description: "Guided inspection ranking strategies under budget and reliability rules.",
   },
   {
-    id: "simulation-laboratory",
-    label: "Simulation Laboratory",
-    section: "DECISION SUPPORT",
-    description:
-      "Explore recorded spatial disruption and containment experiments under alternative hypothetical assumptions.",
+    id: "simulate",
+    label: "Simulate",
+    path: "/app/simulate",
+    description: "Configure and run conditional disruption scenarios and compare policies.",
   },
   {
-    id: "research-evidence",
-    label: "Research & Evidence",
-    section: "EVIDENCE",
-    description:
-      "Review dataset provenance, methodological assumptions, statistical tests, and interpretation boundaries.",
+    id: "research",
+    label: "Research",
+    path: "/app/research",
+    description: "Methodology, model evaluation, statistical tests, and limitations.",
   },
+];
+
+export const SYSTEM_NAV: NavItemDef = {
+  id: "system",
+  label: "System & Diagnostics",
+  path: "/app/system",
+  description: "API health probes, dataset inventory, and schema validation.",
+  secondary: true,
+};
+
+export const ALL_NAV_ITEMS: NavItemDef[] = [...PRIMARY_NAV, SYSTEM_NAV];
+
+export const PUBLIC_NAV: { id: PublicRouteId; label: string; path: string }[] = [
+  { id: "home", label: "Home", path: "/" },
+  { id: "methodology", label: "Methodology", path: "/methodology" },
+  { id: "study-regions", label: "Study Regions", path: "/study-regions" },
+  { id: "capabilities", label: "Capabilities", path: "/capabilities" },
 ];

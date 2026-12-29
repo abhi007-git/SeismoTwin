@@ -1,0 +1,199 @@
+/* ==========================================================================
+   SeismoTwin Design System Tokens (v2)
+   Calm neutral scientific instrument palette with WCAG 2.2 AA contrast.
+   Damage severity ramp informed by ColorBrewer (Apache 2.0).
+   ========================================================================== */
+
+:root {
+  --st-font-heading: "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --st-font-body: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --st-font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Spacing Grid (4px base) */
+  --st-space-1: 4px;
+  --st-space-2: 8px;
+  --st-space-3: 12px;
+  --st-space-4: 16px;
+  --st-space-5: 20px;
+  --st-space-6: 24px;
+  --st-space-8: 32px;
+  --st-space-12: 48px;
+
+  /* Radii */
+  --st-radius-xs: 5px;
+  --st-radius-sm: 6px;
+  --st-radius-md: 10px;
+  --st-radius-lg: 14px;
+  --st-radius-pill: 999px;
+
+  /* Shell Geometry */
+  --st-sidebar-width: 236px;
+  --st-header-height: 56px;
+  --st-content-max: 1320px;
+
+  /* Z-Index Layers */
+  --st-z-header: 30;
+  --st-z-sidebar: 40;
+  --st-z-scrim: 50;
+  --st-z-drawer: 60;
+  --st-z-modal: 80;
+}
+
+/* ==========================================================================
+   Light Theme (Default — Crisp Scientific Paper & Instrument Surfaces)
+   ========================================================================== */
+
+:root,
+:root[data-theme="light"],
+.theme-light {
+  color-scheme: light;
+
+  --st-bg-canvas: #f7f8f8;
+  --st-bg-recessed: #eef1f2;
+  --st-surface-solid: #ffffff;
+  --st-surface-elevated: #f0f3f4;
+  --st-surface-recessed: #f4f6f7;
+  --st-surface-hud: rgba(255, 255, 255, 0.92);
+
+  --st-border-subtle: #e4e8eb;
+  --st-border-default: #d2d8de;
+  --st-border-strong: #9aa5b1;
+
+  --st-text-primary: #111827;
+  --st-text-secondary: #3d4a5c;
+  --st-text-muted: #5b6778;
+
+  --st-accent-primary: #0f766e;
+  --st-accent-primary-hover: #0d5f59;
+  --st-accent-primary-ink: #ffffff;
+  --st-accent-primary-soft: rgba(15, 118, 110, 0.08);
+  --st-accent-primary-border: rgba(15, 118, 110, 0.24);
+
+  --st-focus-ring: #0f766e;
+  --st-selection-bg: rgba(15, 118, 110, 0.16);
+  --st-scrim-bg: rgba(17, 24, 39, 0.42);
+
+  /* Semantic Status */
+  --st-status-ok: #047857;
+  --st-status-ok-bg: rgba(4, 120, 87, 0.08);
+  --st-status-warn: #b45309;
+  --st-status-warn-bg: rgba(180, 83, 9, 0.09);
+  --st-status-warn-border: rgba(180, 83, 9, 0.25);
+  --st-status-error: #b91c1c;
+  --st-status-error-bg: rgba(185, 28, 28, 0.08);
+  --st-status-error-border: rgba(185, 28, 28, 0.24);
+
+  /* Legacy alias tokens kept for existing chart/component compatibility */
+  --st-accent-cyan: #0f766e;
+  --st-accent-cyan-soft: rgba(15, 118, 110, 0.08);
+  --st-accent-cyan-border: rgba(15, 118, 110, 0.24);
+  --st-accent-teal: #0e7490;
+  --st-accent-indigo: #4338ca;
+  --st-accent-amber: #b45309;
+  --st-accent-emerald: #047857;
+  --st-accent-rose: #be123c;
+  --st-warning-surface: rgba(180, 83, 9, 0.08);
+  --st-warning-border: rgba(180, 83, 9, 0.24);
+  --st-danger-surface: rgba(185, 28, 28, 0.08);
+  --st-danger-border: rgba(185, 28, 28, 0.24);
+
+  /* Ordinal Damage Severity Ramp (damage_lev 1-4) */
+  --st-severity-1: #0e7490;
+  --st-severity-2: #b45309;
+  --st-severity-3: #c2410c;
+  --st-severity-4: #be123c;
+  --st-severity-unknown: #64748b;
+
+  /* Chart Surface Tokens */
+  --st-chart-axis-text: #475569;
+  --st-chart-split-line: #e4e8eb;
+  --st-chart-tooltip-bg: #ffffff;
+  --st-chart-tooltip-border: #d2d8de;
+  --st-chart-tooltip-text: #111827;
+  --st-chart-pie-border: #ffffff;
+  --st-model-mlp: #4338ca;
+  --st-model-gcn: #0f766e;
+
+  --st-shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --st-shadow-md: 0 8px 24px rgba(17, 24, 39, 0.08);
+  --st-shadow-lg: 0 20px 50px rgba(17, 24, 39, 0.14);
+}
+
+/* ==========================================================================
+   Dark Theme — Calm Deep Slate Charcoal (No Pure Black, No Neon Glow)
+   ========================================================================== */
+
+:root[data-theme="dark"],
+.theme-dark {
+  color-scheme: dark;
+
+  --st-bg-canvas: #0f1318;
+  --st-bg-recessed: #12171e;
+  --st-surface-solid: #161c24;
+  --st-surface-elevated: #1d2530;
+  --st-surface-recessed: #12171e;
+  --st-surface-hud: rgba(22, 28, 36, 0.92);
+
+  --st-border-subtle: #232c38;
+  --st-border-default: #2f3b4a;
+  --st-border-strong: #4b5a6e;
+
+  --st-text-primary: #eef2f6;
+  --st-text-secondary: #b6c2d1;
+  --st-text-muted: #8b99ab;
+
+  --st-accent-primary: #2dd4bf;
+  --st-accent-primary-hover: #5eead4;
+  --st-accent-primary-ink: #0b1918;
+  --st-accent-primary-soft: rgba(45, 212, 191, 0.12);
+  --st-accent-primary-border: rgba(45, 212, 191, 0.28);
+
+  --st-focus-ring: #2dd4bf;
+  --st-selection-bg: rgba(45, 212, 191, 0.22);
+  --st-scrim-bg: rgba(6, 9, 13, 0.62);
+
+  /* Semantic Status */
+  --st-status-ok: #34d399;
+  --st-status-ok-bg: rgba(52, 211, 153, 0.12);
+  --st-status-warn: #fbbf24;
+  --st-status-warn-bg: rgba(251, 191, 36, 0.12);
+  --st-status-warn-border: rgba(251, 191, 36, 0.28);
+  --st-status-error: #f87171;
+  --st-status-error-bg: rgba(248, 113, 113, 0.12);
+  --st-status-error-border: rgba(248, 113, 113, 0.3);
+
+  /* Legacy alias tokens */
+  --st-accent-cyan: #2dd4bf;
+  --st-accent-cyan-soft: rgba(45, 212, 191, 0.12);
+  --st-accent-cyan-border: rgba(45, 212, 191, 0.28);
+  --st-accent-teal: #38bdf8;
+  --st-accent-indigo: #818cf8;
+  --st-accent-amber: #f59e0b;
+  --st-accent-emerald: #34d399;
+  --st-accent-rose: #fb7185;
+  --st-warning-surface: rgba(251, 191, 36, 0.11);
+  --st-warning-border: rgba(251, 191, 36, 0.28);
+  --st-danger-surface: rgba(248, 113, 113, 0.11);
+  --st-danger-border: rgba(248, 113, 113, 0.3);
+
+  /* Ordinal Damage Severity Ramp (damage_lev 1-4) */
+  --st-severity-1: #38bdf8;
+  --st-severity-2: #f59e0b;
+  --st-severity-3: #fb923c;
+  --st-severity-4: #fb7185;
+  --st-severity-unknown: #64748b;
+
+  /* Chart Surface Tokens */
+  --st-chart-axis-text: #94a3b8;
+  --st-chart-split-line: #232c38;
+  --st-chart-tooltip-bg: #1d2530;
+  --st-chart-tooltip-border: #2f3b4a;
+  --st-chart-tooltip-text: #eef2f6;
+  --st-chart-pie-border: #161c24;
+  --st-model-mlp: #818cf8;
+  --st-model-gcn: #2dd4bf;
+
+  --st-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+  --st-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.32);
+  --st-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.45);
+}

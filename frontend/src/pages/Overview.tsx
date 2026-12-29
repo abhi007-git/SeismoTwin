@@ -1,13 +1,10 @@
-import { useState } from "react";
-import type { RefObject } from "react";
 import {
   Activity,
-  AlertTriangle,
   BrainCircuit,
   Building2,
   Compass,
-  RefreshCw,
 } from "lucide-react";
+import type { RefObject } from "react";
 import type {
   DashboardData,
   InspectorTarget,
@@ -22,6 +19,7 @@ import {
   formatRegionName,
 } from "../services/dashboardApi";
 import { FloatingPanel } from "../components/shell/FloatingPanel";
+import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { MetricCard } from "../components/dashboard/MetricCard";
 import { RegionalInventory } from "../components/dashboard/RegionalInventory";
 import { DamageDistribution } from "../components/dashboard/DamageDistribution";
@@ -32,10 +30,13 @@ interface OverviewProps {
   data: DashboardData | null;
   loading: boolean;
   apiError: string;
+  apiStatusCode?: number | null;
   onRetry: () => void;
   theme: ThemeMode;
   boundsRef: RefObject<HTMLDivElement | null>;
   panelLayout: PanelLayoutMap;
+  focusOrder: OverviewPanelId[];
+  onFocusPanel: (id: OverviewPanelId) => void;
   onPanelDragEnd: (id: OverviewPanelId, x: number, y: number) => void;
   onPanelSnap: (id: OverviewPanelId, snap: PanelSnapSlot) => void;
   onPanelToggleMinimize: (id: OverviewPanelId) => void;
@@ -46,18 +47,18 @@ export function Overview({
   data,
   loading,
   apiError,
+  apiStatusCode = null,
   onRetry,
   theme,
   boundsRef,
   panelLayout,
+  focusOrder,
+  onFocusPanel,
   onPanelDragEnd,
   onPanelSnap,
   onPanelToggleMinimize,
   onInspect,
 }: OverviewProps) {
-  const [focusedPanel, setFocusedPanel] =
-    useState<OverviewPanelId>("telemetry-regional");
-
   const overview = data?.overview;
   const regionsList = data?.regions.regions ?? [];
   const health = data?.health ?? null;
@@ -101,24 +102,13 @@ export function Overview({
   return (
     <div className="overview-observatory">
       {apiError && (
-        <div className="api-error-banner observatory-error-banner" role="alert">
-          <AlertTriangle size={18} aria-hidden="true" />
-          <div className="api-error-copy">
-            <strong>Backend Telemetry Unavailable</strong>
-            <span>
-              {apiError} Ensure the FastAPI server is running and reachable.
-            </span>
-          </div>
-          <button
-            type="button"
-            className="retry-button"
-            onClick={onRetry}
-            disabled={loading}
-          >
-            <RefreshCw size={13} className={loading ? "spin" : ""} />
-            <span>Retry</span>
-          </button>
-        </div>
+        <ErrorBanner
+          statusCode={apiStatusCode}
+          message={apiError}
+          loading={loading}
+          onRetry={onRetry}
+          className="observatory-error-banner"
+        />
       )}
 
       <div className="floating-panels-layer">
@@ -129,8 +119,8 @@ export function Overview({
           badge={buildingCount !== null ? formatCount(buildingCount) : undefined}
           state={panelLayout["telemetry-regional"]}
           boundsRef={boundsRef}
-          isFocused={focusedPanel === "telemetry-regional"}
-          onFocus={() => setFocusedPanel("telemetry-regional")}
+          focusOrder={focusOrder}
+          onFocus={() => onFocusPanel("telemetry-regional")}
           onDragEndPosition={(x, y) => onPanelDragEnd("telemetry-regional", x, y)}
           onSnapChange={(snap) => onPanelSnap("telemetry-regional", snap)}
           onToggleMinimize={() => onPanelToggleMinimize("telemetry-regional")}
@@ -273,8 +263,8 @@ export function Overview({
           }
           state={panelLayout["damage-uncertainty"]}
           boundsRef={boundsRef}
-          isFocused={focusedPanel === "damage-uncertainty"}
-          onFocus={() => setFocusedPanel("damage-uncertainty")}
+          focusOrder={focusOrder}
+          onFocus={() => onFocusPanel("damage-uncertainty")}
           onDragEndPosition={(x, y) => onPanelDragEnd("damage-uncertainty", x, y)}
           onSnapChange={(snap) => onPanelSnap("damage-uncertainty", snap)}
           onToggleMinimize={() => onPanelToggleMinimize("damage-uncertainty")}
@@ -296,8 +286,8 @@ export function Overview({
           }
           state={panelLayout["model-evidence"]}
           boundsRef={boundsRef}
-          isFocused={focusedPanel === "model-evidence"}
-          onFocus={() => setFocusedPanel("model-evidence")}
+          focusOrder={focusOrder}
+          onFocus={() => onFocusPanel("model-evidence")}
           onDragEndPosition={(x, y) => onPanelDragEnd("model-evidence", x, y)}
           onSnapChange={(snap) => onPanelSnap("model-evidence", snap)}
           onToggleMinimize={() => onPanelToggleMinimize("model-evidence")}
@@ -336,8 +326,8 @@ export function Overview({
           badge="OUT-OF-FOLD CV"
           state={panelLayout["research-provenance"]}
           boundsRef={boundsRef}
-          isFocused={focusedPanel === "research-provenance"}
-          onFocus={() => setFocusedPanel("research-provenance")}
+          focusOrder={focusOrder}
+          onFocus={() => onFocusPanel("research-provenance")}
           onDragEndPosition={(x, y) =>
             onPanelDragEnd("research-provenance", x, y)
           }

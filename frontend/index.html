@@ -4,7 +4,43 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SeismoTwin — Earthquake Intelligence Platform</title>
+    <meta
+      name="description"
+      content="Research-backed earthquake building damage assessment, spatial graph analysis, and inspection prioritisation across Antakya, Jindires, and Nurdagi."
+    />
+    <meta property="og:title" content="SeismoTwin — Earthquake Damage Assessment & Inspection Prioritisation" />
+    <meta
+      property="og:description"
+      content="Explore 30,122 building records across Antakya, Jindires, and Nurdagi with spatial maps, model uncertainty, inspection ranking, and conditional simulations."
+    />
+    <title>SeismoTwin — Earthquake Damage &amp; Inspection Research Platform</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var pref = "system";
+        try {
+          var stored = window.localStorage.getItem("seismotwin_theme_mode_v2");
+          if (stored === "light" || stored === "dark" || stored === "system") {
+            pref = stored;
+          }
+        } catch (e) {}
+        var dark =
+          pref === "dark" ||
+          (pref === "system" &&
+            typeof window.matchMedia === "function" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches);
+        var theme = dark ? "dark" : "light";
+        root.dataset.theme = theme;
+        root.style.colorScheme = theme;
+        root.style.backgroundColor = theme === "dark" ? "#0f1318" : "#f7f8f8";
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

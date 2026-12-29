@@ -8,6 +8,12 @@ import { MOTION_EASE } from "../../config/motion";
 import { formatCount } from "../../services/dashboardApi";
 import { AnimatedNumber } from "../motion/AnimatedNumber";
 
+type ReactEChartsInterop = typeof ReactECharts & {
+  default?: typeof ReactECharts;
+};
+const EChartsReactComponent =
+  (ReactECharts as ReactEChartsInterop).default ?? ReactECharts;
+
 interface DamageDistributionProps {
   distribution: Record<string, number> | undefined;
   theme: ThemeMode;
@@ -120,7 +126,7 @@ export function DamageDistribution({
       ) : (
         <div className="damage-layout">
           <div className="damage-donut-box">
-            <ReactECharts
+            <EChartsReactComponent
               option={chartOption}
               notMerge
               lazyUpdate

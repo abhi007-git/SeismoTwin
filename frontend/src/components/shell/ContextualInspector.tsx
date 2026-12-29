@@ -98,7 +98,7 @@ export function ContextualInspector({
                           ? `${meta.centroidLat.toFixed(4)}°N, ${meta.centroidLon.toFixed(4)}°E`
                           : "—"}
                       </strong>
-                      <small>Verified GeoJSON centroid</small>
+                      <small>Configured region reference</small>
                     </div>
                   </div>
 

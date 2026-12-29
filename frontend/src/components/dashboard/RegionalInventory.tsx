@@ -6,6 +6,12 @@ import { useReducedMotion } from "motion/react";
 import type { RegionSummary, ThemeMode } from "../../types/dashboard";
 import { formatCount, formatRegionName } from "../../services/dashboardApi";
 
+type ReactEChartsInterop = typeof ReactECharts & {
+  default?: typeof ReactECharts;
+};
+const EChartsReactComponent =
+  (ReactECharts as ReactEChartsInterop).default ?? ReactECharts;
+
 interface RegionalInventoryProps {
   regions: RegionSummary[];
   totalBuildings: number | null;
@@ -168,7 +174,7 @@ export function RegionalInventory({
       ) : (
         <>
           <div className="chart-wrap">
-            <ReactECharts
+            <EChartsReactComponent
               option={chartOption}
               notMerge
               lazyUpdate

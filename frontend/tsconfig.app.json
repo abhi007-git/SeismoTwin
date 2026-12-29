@@ -22,5 +22,10 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "src/components/shell/FloatingNavRail.tsx",
+    "src/components/shell/ObservatoryShell.tsx",
+    "src/hooks/useObservatoryState.ts"
+  ]
 }

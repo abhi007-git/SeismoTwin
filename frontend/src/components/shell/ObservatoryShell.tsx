@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type {
   InspectorTarget,
@@ -10,6 +10,15 @@ import { FloatingNavRail } from "./FloatingNavRail";
 import { TopUtilityBar } from "./TopUtilityBar";
 import { CommandDock } from "./CommandDock";
 import { ContextualInspector } from "./ContextualInspector";
+
+const MOBILE_MEDIA_QUERY = "(max-width: 900px)";
+
+function getInitialMobileViewport(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+    return false;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
 
 interface ObservatoryShellProps {
   activePage: PageId;
@@ -25,6 +34,7 @@ interface ObservatoryShellProps {
   isLayoutModified: boolean;
   loading: boolean;
   apiOnline: boolean;
+  apiStatusCode?: number | null;
   apiError: string;
   lastUpdated: string;
   buildingCount: number | null;
@@ -48,6 +58,7 @@ export function ObservatoryShell({
   isLayoutModified,
   loading,
   apiOnline,
+  apiStatusCode = null,
   apiError,
   lastUpdated,
   buildingCount,
@@ -57,7 +68,52 @@ export function ObservatoryShell({
   children,
 }: ObservatoryShellProps) {
   const workspaceBoundsRef = useRef<HTMLDivElement | null>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement | null>(null);
+  const drawerCloseButtonRef = useRef<HTMLButtonElement | null>(null);
+  const prevMobileNavOpenRef = useRef(mobileNavOpen);
+  const onCloseMobileNavRef = useRef(onCloseMobileNav);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(
+    getInitialMobileViewport,
+  );
   const inspectorOpen = inspectorTarget !== null;
+
+  useEffect(() => {
+    onCloseMobileNavRef.current = onCloseMobileNav;
+  }, [onCloseMobileNav]);
+
+  useEffect(() => {
+    if (
+      typeof window === "undefined" ||
+      typeof window.matchMedia !== "function"
+    ) {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY);
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsMobileViewport(event.matches);
+      if (!event.matches) {
+        onCloseMobileNavRef.current();
+      }
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
+  useEffect(() => {
+    const prevOpen = prevMobileNavOpenRef.current;
+    prevMobileNavOpenRef.current = mobileNavOpen;
+
+    if (!prevOpen && mobileNavOpen) {
+      drawerCloseButtonRef.current?.focus();
+    } else if (prevOpen && !mobileNavOpen && isMobileViewport) {
+      const trigger = mobileMenuButtonRef.current;
+      if (trigger && window.getComputedStyle(trigger).display !== "none") {
+        trigger.focus();
+      }
+    }
+  }, [mobileNavOpen, isMobileViewport]);
 
   return (
     <div className={`observatory-shell theme-${theme}`}>
@@ -66,7 +122,7 @@ export function ObservatoryShell({
         <div className="coordinate-graticule" />
         <div className="coordinate-axis-meta">
           <span>STAGE: COORDINATE OBSERVATORY</span>
-          <span>BOUNDING SECTOR: 36.18°N–37.19°N · 36.12°E–36.75°E</span>
+          <span>STUDY REGIONS: ANTAKYA · JINDIRES · NURDAGI</span>
         </div>
       </div>
 
@@ -75,12 +131,15 @@ export function ObservatoryShell({
         theme={theme}
         onToggleTheme={onToggleTheme}
         onOpenMobileNav={onOpenMobileNav}
+        mobileNavOpen={mobileNavOpen}
+        mobileMenuButtonRef={mobileMenuButtonRef}
         onRefresh={onRefresh}
         onResetLayout={onResetLayout}
         showResetLayout={activePage === "overview"}
         isLayoutModified={isLayoutModified}
         loading={loading}
         apiOnline={apiOnline}
+        apiStatusCode={apiStatusCode}
         apiError={apiError}
         lastUpdated={lastUpdated}
         buildingCount={buildingCount}
@@ -91,6 +150,8 @@ export function ObservatoryShell({
         onSelectPage={onSelectPage}
         mobileOpen={mobileNavOpen}
         onCloseMobile={onCloseMobileNav}
+        closeButtonRef={drawerCloseButtonRef}
+        isMobileViewport={isMobileViewport}
       />
 
       {mobileNavOpen && (

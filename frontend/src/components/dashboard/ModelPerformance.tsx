@@ -6,6 +6,12 @@ import { useReducedMotion } from "motion/react";
 import type { ClassMetric, ModelMetrics, ThemeMode } from "../../types/dashboard";
 import { formatCount, formatPercent } from "../../services/dashboardApi";
 
+type ReactEChartsInterop = typeof ReactECharts & {
+  default?: typeof ReactECharts;
+};
+const EChartsReactComponent =
+  (ReactECharts as ReactEChartsInterop).default ?? ReactECharts;
+
 interface ModelPerformanceProps {
   mlp: ModelMetrics | undefined;
   gcn: ModelMetrics | undefined;
@@ -248,7 +254,7 @@ export function ModelPerformance({
         ) : (
           <>
             <div className="chart-wrap">
-              <ReactECharts
+              <EChartsReactComponent
                 option={comparisonOption}
                 notMerge
                 lazyUpdate
@@ -331,7 +337,7 @@ export function ModelPerformance({
         ) : (
           <>
             <div className="chart-wrap">
-              <ReactECharts
+              <EChartsReactComponent
                 option={classRecallOption}
                 notMerge
                 lazyUpdate
