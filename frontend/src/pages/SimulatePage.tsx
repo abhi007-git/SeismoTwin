@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import { Download, Play, RefreshCw, ShieldAlert, Square } from "lucide-react";
+import { Download, FileText, Play, RefreshCw, ShieldAlert, Square } from "lucide-react";
 import { getChartThemeTokens } from "../config/themeTokens";
 import {
   cancelSimulationJob,
@@ -23,9 +23,12 @@ import { DisclosurePanel } from "../components/ui/DisclosurePanel";
 import { EChartSurface } from "../components/ui/EChartSurface";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
+import { MethodTooltip } from "../components/ui/MethodTooltip";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusPill } from "../components/ui/StatusPill";
 import { exportCsvRows, exportJsonFile } from "../utils/exports";
+import { openPrintableReport } from "../utils/reportGenerator";
 
 interface SimulatePageProps {
   theme: ThemeMode;
@@ -157,6 +160,63 @@ export function SimulatePage({ theme, data, apiOnline }: SimulatePageProps) {
 
   const regDatasets = Object.entries(data?.health?.simulation_datasets ?? {});
 
+  const handleExportSimPdf = () => {
+    openPrintableReport({
+      reportType: "Simulation Result Report",
+      title: `Conditional Disruption Simulation — ${strategy}`,
+      subtitle: `${region || "All regions"} · ${(budgetFraction * 100).toFixed(0)}% budget · containment=${containment.toFixed(2)} · duration=${duration}`,
+      subjectId: job?.job_id ?? `ARCHIVE_${strategy.toUpperCase()}`,
+      provenance: job?.result
+        ? `Live backend job ${job.job_id} (${job.completed_runs}/${job.total_runs} paired trials)`
+        : "Horizon-corrected archive: experiments/repeated_transmission_sensitivity_horizon_extension/corrected_complete_results/",
+      methodology:
+        "Runs paired Monte Carlo propagation trials over the 50m Euclidean proximity graph (EPSG:32637) comparing the selected inspection strategy against a no-inspection baseline under identical random seeds.",
+      assumptions: [
+        `Containment success probability: ${containment.toFixed(2)}.`,
+        `Active infectious duration: ${duration} discrete steps.`,
+        `Budget fraction: ${(budgetFraction * 100).toFixed(0)}% (${allocation}).`,
+      ],
+      limitations: [
+        "Simulation outcomes are conditional on the assumed proximity graph, transmission probability, and containment model.",
+        "They are NOT measured earthquake damage reductions, casualties prevented, or guaranteed economic savings.",
+      ],
+      sections: [
+        ...(job?.result
+          ? [
+              {
+                heading: "Live Simulation Job Outcome",
+                kv: [
+                  { label: "Job ID", value: job.job_id },
+                  { label: "Status", value: job.status },
+                  { label: "Inspected Budget", value: `${formatCount(job.result.budget_buildings)} buildings` },
+                  { label: "Mean Relative Reduction", value: formatPercent(job.result.mean_relative_reduction, 2) },
+                  { label: "Mean Affected (Policy)", value: formatDecimal(job.result.mean_affected_buildings, 1) },
+                  { label: "Mean Affected (Baseline)", value: formatDecimal(job.result.mean_baseline_affected_buildings, 1) },
+                ],
+              },
+            ]
+          : []),
+        ...(bestPolicy?.items?.length
+          ? [
+              {
+                heading: "Archived Best Policy Summary (First 15 Rows)",
+                table: {
+                  headers: ["Strategy", "Allocation", "Duration", "Containment", "Mean Reduction"],
+                  rows: bestPolicy.items.slice(0, 15).map((r) => [
+                    String(r.strategy ?? r.policy ?? "—"),
+                    String(r.allocation ?? "—"),
+                    String(r.infectious_duration ?? "—"),
+                    formatDecimal(r.containment_success_probability, 2),
+                    formatDecimal(r.mean_relative_reduction ?? r.mean_score, 4),
+                  ]),
+                },
+              },
+            ]
+          : []),
+      ],
+    });
+  };
+
   return (
     <div className="sx-stack">
       <PageHeader
@@ -165,10 +225,17 @@ export function SimulatePage({ theme, data, apiOnline }: SimulatePageProps) {
         description="Configure hypothetical inspection-and-containment scenarios, run real paired Monte Carlo trials on the 50m spatial graph, and compare archived policies."
         status={<StatusPill tone={apiOnline ? "ok" : "warn"} label={apiOnline ? "Backend runner ready" : "Offline"} />}
         actions={
-          <button type="button" className="sx-btn" onClick={() => exportJsonFile("seismotwin_scenario_spec.json", { strategy, allocation, budgetFraction, containment, duration, runs, region: region || "all" })}>
-            <Download size={14} />
-            <span>Export spec</span>
-          </button>
+          <>
+            <EvidenceBadge status="simulated" />
+            <button type="button" className="sx-btn" onClick={() => exportJsonFile("seismotwin_scenario_spec.json", { strategy, allocation, budgetFraction, containment, duration, runs, region: region || "all", job })}>
+              <Download size={14} />
+              <span>Export JSON</span>
+            </button>
+            <button type="button" className="sx-btn" disabled={!job?.result && !overall?.items?.length} onClick={handleExportSimPdf}>
+              <FileText size={14} />
+              <span>Report (PDF)</span>
+            </button>
+          </>
         }
       />
 
@@ -215,7 +282,14 @@ export function SimulatePage({ theme, data, apiOnline }: SimulatePageProps) {
               </select>
             </label>
             <label className="sx-field">
-              Containment prob.: {containment.toFixed(2)}
+              <span>
+                Containment prob.: {containment.toFixed(2)}
+                <MethodTooltip
+                  term="Containment probability"
+                  plain="Chance that inspecting a building successfully stops further simulated spread from that node."
+                  technical="Applied conditionally on inspected buildings in the Monte Carlo propagation loop."
+                />
+              </span>
               <input type="range" min={0} max={1} step={0.05} value={containment} onChange={(e) => setContainment(Number(e.target.value))} />
             </label>
             <label className="sx-field">

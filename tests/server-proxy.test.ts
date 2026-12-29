@@ -273,6 +273,16 @@ test("proxy enforces explicit POST allowlist, content-type, payload limits, and 
         res.end(JSON.stringify({ ok: true, echoed: JSON.parse(rawBody || "{}") }));
         return;
       }
+      if (req.method === "POST" && req.url === "/api/v1/models/explain") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, explained: JSON.parse(rawBody || "{}") }));
+        return;
+      }
+      if (req.method === "POST" && req.url === "/api/v1/inspection/compare") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, compared: JSON.parse(rawBody || "{}") }));
+        return;
+      }
       if (req.method === "POST" && req.url === "/api/v1/jobs/simulations") {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ job_id: "sim-deadbeef01", status: "queued" }));
@@ -311,6 +321,26 @@ test("proxy enforces explicit POST allowlist, content-type, payload limits, and 
       ok: true,
       echoed: { model_type: "mlp", region: "nurdagi", fold: 1 },
     });
+
+    // Allowlisted POST /models/explain and /inspection/compare succeed
+    const explainRes = await fetch(`${proxy.baseUrl}/api/v1/models/explain`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ building_id: "NURDAGI_000026", fold: 1 }),
+    });
+    assert.equal(explainRes.status, 200);
+    assert.deepEqual(await explainRes.json(), {
+      ok: true,
+      explained: { building_id: "NURDAGI_000026", fold: 1 },
+    });
+
+    const compareRes = await fetch(`${proxy.baseUrl}/api/v1/inspection/compare`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ strategies: ["random", "voi_spatial_weighted"], budget_fraction: 0.05 }),
+    });
+    assert.equal(compareRes.status, 200);
+    assert.equal((await compareRes.json()).ok, true);
 
     // Allowlisted POST /jobs/simulations and cancel succeed
     const jobRes = await fetch(`${proxy.baseUrl}/api/v1/jobs/simulations`, {

@@ -40,6 +40,16 @@ const ALLOWED_POST_ROUTES: AllowedPostRule[] = [
     timeoutMs: 60_000,
   },
   {
+    pattern: /^\/api\/v1\/models\/explain$/,
+    maxBytes: DEFAULT_POST_MAX_BYTES,
+    timeoutMs: 60_000,
+  },
+  {
+    pattern: /^\/api\/v1\/inspection\/compare$/,
+    maxBytes: DEFAULT_POST_MAX_BYTES,
+    timeoutMs: DEFAULT_POST_TIMEOUT_MS,
+  },
+  {
     pattern: /^\/api\/v1\/jobs\/simulations$/,
     maxBytes: DEFAULT_POST_MAX_BYTES,
     timeoutMs: DEFAULT_POST_TIMEOUT_MS,

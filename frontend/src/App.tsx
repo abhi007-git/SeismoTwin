@@ -31,6 +31,7 @@ import { CommandPalette } from "./components/shell/CommandPalette";
 import type { CommandItem } from "./components/shell/CommandPalette";
 import { ErrorBanner } from "./components/ui/ErrorBanner";
 import { ErrorBoundary } from "./components/ui/ErrorBoundary";
+import { FirstVisitTour, TOUR_STORAGE_KEY } from "./components/ui/FirstVisitTour";
 import { LoadingState } from "./components/ui/LoadingState";
 import { PublicSite } from "./pages/PublicSite";
 import { OverviewPage } from "./pages/OverviewPage";
@@ -56,6 +57,21 @@ export default function App() {
   const [systemTheme, setSystemTheme] = useState<ThemeMode>(getSystemTheme);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
+
+  // Show dismissible walkthrough once for first-time app visitors
+  useEffect(() => {
+    if (route.kind !== "app" || typeof window === "undefined") return;
+    try {
+      if (!window.localStorage.getItem(TOUR_STORAGE_KEY)) {
+        const timer = window.setTimeout(() => setTourOpen(true), 450);
+        return () => window.clearTimeout(timer);
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return undefined;
+  }, [route.kind]);
 
   // Shared cross-workspace scientific context
   const [selectedRegion, setSelectedRegion] = useState<StudyRegionFilter>(() => {
@@ -252,6 +268,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <CommandPalette open={paletteOpen} items={commandItems} onClose={() => setPaletteOpen(false)} />
+      <FirstVisitTour open={tourOpen} onClose={() => setTourOpen(false)} onNavigate={handleSelectNav} />
 
       {route.kind === "public" && (
         <PublicSite
@@ -285,6 +302,7 @@ export default function App() {
           onSelectNav={handleSelectNav}
           onOpenPublicHome={() => navigate("/")}
           onOpenSearch={() => setPaletteOpen(true)}
+          onOpenGuide={() => setTourOpen(true)}
           themePreference={themePref}
           onChangeThemePreference={handleChangeTheme}
           mobileNavOpen={mobileNavOpen}

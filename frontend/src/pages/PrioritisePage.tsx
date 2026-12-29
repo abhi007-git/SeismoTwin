@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import { Download, Play, RefreshCw, SkipBack, SkipForward } from "lucide-react";
+import { Download, FileText, GitCompareArrows, Play, RefreshCw, SkipBack, SkipForward } from "lucide-react";
 import { getChartThemeTokens } from "../config/themeTokens";
 import {
+  compareInspectionStrategies,
   DashboardApiError,
   fetchInspectionRankings,
   formatCount,
@@ -13,6 +14,7 @@ import type {
   BuildingRecord,
   InspectionRankingRecord,
   InspectionRankingsResponse,
+  StrategyComparisonResponse,
   StudyRegionFilter,
   ThemeMode,
 } from "../types/dashboard";
@@ -20,8 +22,11 @@ import { ChartCard } from "../components/ui/ChartCard";
 import { EChartSurface } from "../components/ui/EChartSurface";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
+import { MethodTooltip } from "../components/ui/MethodTooltip";
 import { PageHeader } from "../components/ui/PageHeader";
 import { exportCsvRows, exportJsonFile } from "../utils/exports";
+import { openPrintableReport } from "../utils/reportGenerator";
 
 interface PrioritisePageProps {
   theme: ThemeMode;
@@ -81,6 +86,18 @@ export function PrioritisePage({
   const [err, setErr] = useState<{ code: number | null; message: string } | null>(null);
   const [replayIdx, setReplayIdx] = useState(0);
 
+  // Enhancement 3: Strategy Comparison Laboratory state
+  const [activeTab, setActiveTab] = useState<"queue" | "compare">("queue");
+  const [compareIds, setCompareIds] = useState<string[]>([
+    "random",
+    "highest_uncertainty",
+    "highest_spatial_degree",
+    "voi_spatial_weighted",
+  ]);
+  const [compareResp, setCompareResp] = useState<StrategyComparisonResponse | null>(null);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareErr, setCompareErr] = useState<{ code: number | null; message: string } | null>(null);
+
   const activeStrat = STRATEGIES.find((s) => s.id === strategy) ?? STRATEGIES[0];
   const items: InspectionRankingRecord[] = useMemo(() => resp?.items ?? [], [resp]);
   const replayItem = items[replayIdx] ?? null;
@@ -113,6 +130,207 @@ export function PrioritisePage({
     autoRanRef.current = true;
     void handleRun();
   }, [handleRun, resp]);
+
+  const handleRunCompare = useCallback(async () => {
+    if (compareIds.length < 2) {
+      setCompareErr({ code: 400, message: "Select at least 2 strategies to compare." });
+      return;
+    }
+    setCompareLoading(true);
+    setCompareErr(null);
+    try {
+      const data = await compareInspectionStrategies({
+        strategies: compareIds,
+        allocation,
+        budget_fraction: budgetFraction,
+        reliability,
+        region: selectedRegion === "all" ? undefined : selectedRegion,
+      });
+      setCompareResp(data);
+    } catch (e) {
+      if (e instanceof DashboardApiError) setCompareErr({ code: e.status, message: e.detail });
+      else setCompareErr({ code: null, message: e instanceof Error ? e.message : "Strategy comparison failed." });
+    } finally {
+      setCompareLoading(false);
+    }
+  }, [compareIds, allocation, budgetFraction, reliability, selectedRegion]);
+
+  const autoCmpRef = useRef(false);
+  useEffect(() => {
+    if (activeTab === "compare" && !autoCmpRef.current && !compareResp) {
+      autoCmpRef.current = true;
+      void handleRunCompare();
+    }
+  }, [activeTab, compareResp, handleRunCompare]);
+
+  const toggleCompareId = (id: string) => {
+    setCompareIds((prev) =>
+      prev.includes(id)
+        ? prev.length > 2
+          ? prev.filter((x) => x !== id)
+          : prev
+        : prev.length < 6
+          ? [...prev, id]
+          : prev,
+    );
+  };
+
+  const stratLabel = (id: string) => STRATEGIES.find((s) => s.id === id)?.label ?? id;
+
+  const compareChartOption = useMemo<EChartsOption>(() => {
+    const sums = compareResp?.summaries ?? [];
+    return {
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        backgroundColor: ct.tooltipBg,
+        borderColor: ct.tooltipBorder,
+        textStyle: { color: ct.tooltipText },
+      },
+      legend: { top: 0, textStyle: { color: ct.axisText } },
+      grid: { left: 52, right: 16, top: 36, bottom: 52 },
+      xAxis: {
+        type: "category",
+        data: sums.map((s) => stratLabel(s.strategy)),
+        axisLabel: { color: ct.axisText, rotate: 16, fontSize: 10 },
+      },
+      yAxis: [
+        {
+          type: "value",
+          name: "Entropy / EVSI",
+          max: 1,
+          axisLabel: { color: ct.axisText, fontFamily: ct.fontMono },
+          splitLine: { lineStyle: { color: ct.splitLine, type: "dashed" } },
+        },
+        {
+          type: "value",
+          name: "Avg degree",
+          axisLabel: { color: ct.axisText, fontFamily: ct.fontMono },
+          splitLine: { show: false },
+        },
+      ],
+      series: [
+        {
+          name: "Mean Entropy",
+          type: "bar",
+          itemStyle: { color: "#d97706", borderRadius: [4, 4, 0, 0] },
+          data: sums.map((s) => Number((s.mean_normalized_entropy ?? 0).toFixed(3))),
+        },
+        {
+          name: "Mean EVSI (spatial)",
+          type: "bar",
+          itemStyle: { color: "#0f766e", borderRadius: [4, 4, 0, 0] },
+          data: sums.map((s) => Number((s.mean_evsi_spatial_weighted ?? 0).toFixed(4))),
+        },
+        {
+          name: "Mean 50m degree",
+          type: "line",
+          yAxisIndex: 1,
+          smooth: true,
+          itemStyle: { color: "#0ea5e9" },
+          data: sums.map((s) => Number((s.mean_spatial_degree ?? 0).toFixed(1))),
+        },
+      ],
+    };
+  }, [compareResp, ct]);
+
+  const handleExportRegionalPdf = () => {
+    if (!resp) return;
+    openPrintableReport({
+      reportType: "Regional Inspection Summary",
+      title: `${activeStrat.label} — ${selectedRegion === "all" ? "All Regions" : formatRegionName(selectedRegion)}`,
+      subtitle: `${(budgetFraction * 100).toFixed(0)}% budget (${formatCount(resp.requested_budget)} buildings) · ${allocation} · q=${reliability}%`,
+      subjectId: `QUEUE_${selectedRegion.toUpperCase()}_${strategy}`,
+      provenance: `Source: GET /api/v1/inspection/rankings (column ${resp.ranking_column ?? strategy})`,
+      methodology: activeStrat.explain,
+      assumptions: [
+        `Allocation rule: ${allocation}.`,
+        `Assumed inspection reliability quantile: q=${reliability}%.`,
+        "50m proximity graph reflects Euclidean centroid distance inside each region (EPSG:32637).",
+      ],
+      limitations: [
+        resp.qualification ?? "Simulated inspection-priority rankings, not observed field inspection outcomes.",
+        "Not a certified structural engineering safety certification.",
+      ],
+      sections: [
+        {
+          heading: "Queue Parameters",
+          kv: [
+            { label: "Strategy", value: activeStrat.label },
+            { label: "Region", value: selectedRegion === "all" ? "All regions" : formatRegionName(selectedRegion) },
+            { label: "Requested Budget", value: formatCount(resp.requested_budget) },
+            { label: "Selected Total", value: formatCount(resp.selected_total) },
+            { label: "Allocation", value: allocation },
+            { label: "Reliability (q)", value: `${reliability}%` },
+          ],
+        },
+        {
+          heading: `Top ${Math.min(25, items.length)} Priority Buildings`,
+          table: {
+            headers: ["Rank", "Building ID", "Region", "Damage", "50m Degree", "Entropy", "EVSI (spatial)"],
+            rows: items.slice(0, 25).map((r, i) => [
+              r.rank ?? i + 1,
+              String(r.building_id),
+              formatRegionName(String(r.region ?? "")),
+              `Class ${String(r.damage_lev ?? "—")}`,
+              r.spatial_degree ?? "—",
+              formatDecimal(r.normalized_entropy, 3),
+              formatDecimal(r.evsi_spatial_weighted, 4),
+            ]),
+          },
+        },
+      ],
+    });
+  };
+
+  const handleExportComparePdf = () => {
+    if (!compareResp) return;
+    openPrintableReport({
+      reportType: "Inspection Strategy Comparison",
+      title: `Strategy Trade-Offs — ${compareResp.constraints.region === "all" ? "All Regions" : formatRegionName(compareResp.constraints.region)}`,
+      subtitle: `Identical constraints: ${(compareResp.constraints.budget_fraction * 100).toFixed(0)}% budget (${formatCount(compareResp.constraints.requested_budget)} buildings) · ${compareResp.constraints.allocation} · q=${compareResp.constraints.reliability}%`,
+      subjectId: `COMPARE_${compareResp.constraints.region.toUpperCase()}_Q${compareResp.constraints.reliability}`,
+      provenance: "Source: POST /api/v1/inspection/compare across buildings_experiment_integrated.parquet",
+      methodology:
+        "Every selected strategy is evaluated against the exact same building population, budget, allocation rule, and reliability quantile to ensure apples-to-apples comparison.",
+      assumptions: [
+        "Jaccard similarity = |A ∩ B| / |A ∪ B| between selected building ID sets.",
+        "Unique selections count buildings chosen ONLY by that strategy among the compared set.",
+      ],
+      limitations: [compareResp.qualification],
+      sections: [
+        {
+          heading: "Strategy Summary Metrics",
+          table: {
+            headers: ["Strategy", "Selected", "Unique", "Mean Entropy", "Mean Degree", "Disagree", "EVSI (spatial)"],
+            rows: compareResp.summaries.map((s) => [
+              stratLabel(s.strategy),
+              s.selected_count,
+              s.unique_count,
+              formatDecimal(s.mean_normalized_entropy, 3),
+              formatDecimal(s.mean_spatial_degree, 1),
+              s.disagreement_count,
+              formatDecimal(s.mean_evsi_spatial_weighted, 4),
+            ]),
+          },
+        },
+        {
+          heading: "Top Consensus Buildings (Selected by ≥2 Strategies)",
+          table: {
+            headers: ["Building ID", "Region", "Selected By", "Entropy", "50m Degree", "EVSI (spatial)"],
+            rows: compareResp.consensus_buildings.slice(0, 20).map((b) => [
+              b.building_id,
+              formatRegionName(b.region),
+              `${b.selected_by_count} / ${compareResp.strategies.length}`,
+              formatDecimal(b.normalized_entropy, 3),
+              b.spatial_degree ?? "—",
+              formatDecimal(b.evsi_spatial_weighted, 4),
+            ]),
+          },
+        },
+      ],
+    });
+  };
 
   const chartOption = useMemo<EChartsOption>(() => {
     const top = items.slice(0, 20);
@@ -149,31 +367,45 @@ export function PrioritisePage({
     <div className="sx-stack">
       <PageHeader
         breadcrumb="Workspace / Prioritise"
-        title="Prioritise inspections"
-        description="When engineering teams can only inspect a small fraction of buildings, ranking strategies help decide which buildings to check first. Follow the three steps below to generate a real ranked queue."
+        title="Prioritise & compare strategies"
+        description="Rank buildings under a fixed inspection budget, or compare up to six strategies side by side using identical constraints, overlap matrices, and consensus buildings."
         actions={
           <>
-            <button
-              type="button"
-              className="sx-btn"
-              disabled={items.length === 0}
-              onClick={() => exportCsvRows(`seismotwin_rankings_${strategy}.csv`, items as Array<Record<string, unknown>>)}
-            >
-              <Download size={14} />
-              <span>CSV</span>
-            </button>
-            <button
-              type="button"
-              className="sx-btn"
-              disabled={!resp}
-              onClick={() => resp && exportJsonFile(`seismotwin_rankings_${strategy}.json`, resp)}
-            >
-              <Download size={14} />
-              <span>JSON</span>
-            </button>
+            <EvidenceBadge status="simulated" />
+            {activeTab === "queue" ? (
+              <>
+                <button type="button" className="sx-btn" disabled={items.length === 0} onClick={() => exportCsvRows(`seismotwin_rankings_${strategy}.csv`, items as Array<Record<string, unknown>>)}>
+                  <Download size={14} /><span>CSV</span>
+                </button>
+                <button type="button" className="sx-btn" disabled={!resp} onClick={handleExportRegionalPdf}>
+                  <FileText size={14} /><span>Report (PDF)</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="sx-btn" disabled={!compareResp} onClick={() => compareResp && exportJsonFile("seismotwin_strategy_comparison.json", compareResp)}>
+                  <Download size={14} /><span>JSON</span>
+                </button>
+                <button type="button" className="sx-btn" disabled={!compareResp} onClick={handleExportComparePdf}>
+                  <FileText size={14} /><span>Report (PDF)</span>
+                </button>
+              </>
+            )}
           </>
         }
       />
+
+      <div className="sx-tabs" role="tablist" aria-label="Prioritisation views">
+        <button type="button" role="tab" aria-selected={activeTab === "queue"} className={`sx-tab ${activeTab === "queue" ? "is-active" : ""}`} onClick={() => setActiveTab("queue")}>
+          Ranked queue
+        </button>
+        <button type="button" role="tab" aria-selected={activeTab === "compare"} className={`sx-tab ${activeTab === "compare" ? "is-active" : ""}`} onClick={() => setActiveTab("compare")}>
+          Compare strategies
+        </button>
+      </div>
+
+      {activeTab === "queue" && (
+        <>
 
       {/* Step 1: Strategy Picker */}
       <section className="sx-card sx-stack" style={{ gap: 14 }}>
@@ -338,6 +570,195 @@ export function PrioritisePage({
               </table>
             </div>
           </section>
+        </div>
+      )}
+        </>
+      )}
+
+      {activeTab === "compare" && (
+        <div className="sx-stack">
+          <section className="sx-card sx-stack" style={{ gap: 14 }}>
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <GitCompareArrows size={16} style={{ color: "var(--st-accent-primary)" }} aria-hidden="true" />
+                <h2 className="sx-card-title">Identical-constraint strategy comparison</h2>
+                <MethodTooltip
+                  term="Why identical constraints matter"
+                  plain="Comparing strategies only makes sense when every strategy gets the exact same region, building pool, budget, and reliability assumption."
+                  technical="Server evaluates voi_rank_* columns under identical population, budget_fraction, allocation, and reliability q."
+                />
+              </div>
+              <p className="sx-card-desc">Pick 2 to 6 strategies to compare overlap, unique picks, uncertainty captured, and spatial connectivity.</p>
+            </div>
+
+            <div className="sx-pill-group" role="group" aria-label="Select strategies to compare">
+              {STRATEGIES.map((s) => {
+                const picked = compareIds.includes(s.id);
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    className={`sx-pill-choice ${picked ? "is-active" : ""}`}
+                    aria-pressed={picked}
+                    onClick={() => toggleCompareId(s.id)}
+                  >
+                    {picked ? "✓ " : "+ "}
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="sx-filter-bar" style={{ padding: 0, border: "none", background: "transparent" }}>
+              <label className="sx-field">
+                Region
+                <select className="sx-select" value={selectedRegion} onChange={(e) => onChangeRegion(e.target.value as StudyRegionFilter)}>
+                  <option value="all">All regions (30,122)</option>
+                  <option value="antakya">Antakya (23,167)</option>
+                  <option value="jindires">Jindires (6,081)</option>
+                  <option value="nurdagi">Nurdagi (874)</option>
+                </select>
+              </label>
+              <label className="sx-field">
+                Allocation
+                <select className="sx-select" value={allocation} onChange={(e) => setAllocation(e.target.value as "global" | "region_stratified")}>
+                  <option value="global">Global</option>
+                  <option value="region_stratified">Region-stratified</option>
+                </select>
+              </label>
+              <label className="sx-field">
+                Reliability (q)
+                <select className="sx-select" value={reliability} onChange={(e) => setReliability(Number(e.target.value) as 60 | 75 | 90)}>
+                  <option value={60}>60%</option>
+                  <option value={75}>75%</option>
+                  <option value={90}>90%</option>
+                </select>
+              </label>
+              <label className="sx-field">
+                Budget: {(budgetFraction * 100).toFixed(0)}%
+                <input type="range" min={0.01} max={0.1} step={0.01} value={budgetFraction} onChange={(e) => setBudgetFraction(Number(e.target.value))} />
+              </label>
+              <button type="button" className="sx-btn sx-btn-primary" style={{ marginLeft: "auto" }} disabled={compareLoading} onClick={() => void handleRunCompare()}>
+                <RefreshCw size={14} className={compareLoading ? "spin" : ""} />
+                <span>{compareLoading ? "Comparing…" : "Compare strategies"}</span>
+              </button>
+            </div>
+          </section>
+
+          {compareErr && <ErrorBanner statusCode={compareErr.code} message={compareErr.message} onRetry={() => void handleRunCompare()} />}
+
+          {!compareResp ? (
+            <EmptyState title="No comparison loaded yet" description="Choose at least 2 strategies and click Compare strategies." />
+          ) : (
+            <>
+              <ChartCard
+                title="How do strategies trade off uncertainty, EVSI, and spatial density?"
+                interpretation={`Evaluated on ${formatCount(compareResp.constraints.population_count)} buildings with budget = ${formatCount(compareResp.constraints.requested_budget)} (${compareResp.constraints.allocation}, q=${compareResp.constraints.reliability}%).`}
+                limitation={compareResp.qualification}
+              >
+                <EChartSurface option={compareChartOption} height={260} theme={theme} ariaLabel="Grouped comparison of uncertainty, EVSI, and degree across strategies" />
+              </ChartCard>
+
+              <div className="sx-grid-2">
+                <section className="sx-card sx-stack" style={{ gap: 10 }}>
+                  <h2 className="sx-card-title">Pairwise Jaccard overlap matrix</h2>
+                  <p className="sx-card-desc">Values range from 0 (disjoint sets) to 1 (identical selections).</p>
+                  <div className="sx-matrix-wrap">
+                    <table className="sx-matrix-table">
+                      <thead>
+                        <tr>
+                          <th />
+                          {compareResp.strategies.map((s) => (
+                            <th key={s}>{stratLabel(s).split(" ")[0]}</th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {compareResp.strategies.map((sa, ri) => (
+                          <tr key={sa}>
+                            <th style={{ textAlign: "right" }}>{stratLabel(sa).split(" ").slice(0, 2).join(" ")}</th>
+                            {compareResp.jaccard_matrix[ri].map((val, ci) => {
+                              const bg =
+                                theme === "dark"
+                                  ? `rgba(45, 212, 191, ${0.08 + val * 0.65})`
+                                  : `rgba(15, 118, 110, ${0.06 + val * 0.58})`;
+                              return (
+                                <td
+                                  key={`${ri}-${ci}`}
+                                  title={`${stratLabel(sa)} ∩ ${stratLabel(compareResp.strategies[ci])}: ${compareResp.overlap_matrix[ri][ci]} buildings`}
+                                  style={{
+                                    background: bg,
+                                    color: val > 0.55 && theme === "light" ? "#ffffff" : "var(--st-text-primary)",
+                                  }}
+                                >
+                                  {val.toFixed(2)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                <section className="sx-card sx-stack" style={{ gap: 10 }}>
+                  <h2 className="sx-card-title">Coverage &amp; unique selections</h2>
+                  <div className="sx-table-wrap">
+                    <table className="sx-table">
+                      <thead>
+                        <tr><th>Strategy</th><th>Selected</th><th>Unique</th><th>Disagree</th><th>EVSI</th></tr>
+                      </thead>
+                      <tbody>
+                        {compareResp.summaries.map((s) => (
+                          <tr key={s.strategy}>
+                            <td><strong>{stratLabel(s.strategy)}</strong></td>
+                            <td className="sx-mono">{s.selected_count}</td>
+                            <td className="sx-mono">{s.unique_count}</td>
+                            <td className="sx-mono">{s.disagreement_count}</td>
+                            <td className="sx-mono">{formatDecimal(s.mean_evsi_spatial_weighted, 4)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              </div>
+
+              {compareResp.consensus_buildings.length > 0 && (
+                <section className="sx-card sx-stack" style={{ gap: 10 }}>
+                  <div>
+                    <h2 className="sx-card-title">Consensus priority buildings (chosen by ≥2 strategies)</h2>
+                    <p className="sx-card-desc">Buildings prioritized by multiple strategies simultaneously are strong candidates for human review.</p>
+                  </div>
+                  <div className="sx-table-wrap">
+                    <table className="sx-table">
+                      <thead>
+                        <tr><th>Building ID</th><th>Region</th><th>Chosen by</th><th>Entropy</th><th>50m Degree</th><th>EVSI</th><th>Action</th></tr>
+                      </thead>
+                      <tbody>
+                        {compareResp.consensus_buildings.slice(0, 15).map((b) => (
+                          <tr key={b.building_id}>
+                            <td><code>{b.building_id}</code></td>
+                            <td>{formatRegionName(b.region)}</td>
+                            <td className="sx-mono">{b.selected_by_count} / {compareResp.strategies.length}</td>
+                            <td className="sx-mono">{formatDecimal(b.normalized_entropy, 3)}</td>
+                            <td className="sx-mono">{b.spatial_degree ?? "—"}</td>
+                            <td className="sx-mono">{formatDecimal(b.evsi_spatial_weighted, 4)}</td>
+                            <td>
+                              <button type="button" className="sx-link-btn" onClick={() => onAssessBuilding(b.building_id, null)}>
+                                Assess →
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

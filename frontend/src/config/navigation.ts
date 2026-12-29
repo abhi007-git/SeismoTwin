@@ -8,7 +8,7 @@ export type PrimaryNavId =
   | "system";
 
 export type AssessTab = "record" | "predictions" | "network";
-export type ResearchTab = "methodology" | "models" | "statistics" | "limitations";
+export type ResearchTab = "methodology" | "models" | "robustness" | "statistics" | "limitations";
 export type PublicRouteId = "home" | "methodology" | "study-regions" | "capabilities";
 
 export interface NavItemDef {

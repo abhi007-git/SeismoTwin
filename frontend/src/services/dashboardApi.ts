@@ -1,4 +1,5 @@
 import type {
+  BuildingExplanationResponse,
   BuildingRecord,
   BuildingsResponse,
   DashboardData,
@@ -16,12 +17,14 @@ import type {
   PredictResponse,
   RegionGeoJsonCollection,
   RegionsResponse,
+  RobustnessExperimentsResponse,
   SimulationArchiveResponse,
   SimulationJobPayload,
   SimulationJobRecord,
   SimulationSummaryRecord,
   StatisticalComparisonRecord,
   StatisticalComparisonsResponse,
+  StrategyComparisonResponse,
 } from "../types/dashboard";
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 15_000;
@@ -741,7 +744,42 @@ export async function predictWithModel(
   payload: PredictRequestPayload,
   signal?: AbortSignal,
 ): Promise<PredictResponse> {
-  return postJson<PredictResponse>("/api/v1/models/predict", payload, signal);
+  return postJson<PredictResponse>("/api/v1/models/predict", payload, signal, 60_000);
+}
+
+export async function explainBuildingPrediction(
+  payload: { building_id: string; fold?: number; region?: string },
+  signal?: AbortSignal,
+): Promise<BuildingExplanationResponse> {
+  return postJson<BuildingExplanationResponse>(
+    "/api/v1/models/explain",
+    payload,
+    signal,
+    60_000,
+  );
+}
+
+export async function compareInspectionStrategies(
+  payload: {
+    strategies: string[];
+    allocation: "global" | "region_stratified";
+    budget_fraction: number;
+    reliability: 60 | 75 | 90;
+    region?: string;
+  },
+  signal?: AbortSignal,
+): Promise<StrategyComparisonResponse> {
+  return postJson<StrategyComparisonResponse>(
+    "/api/v1/inspection/compare",
+    payload,
+    signal,
+  );
+}
+
+export async function fetchRobustnessExperiments(
+  signal?: AbortSignal,
+): Promise<RobustnessExperimentsResponse> {
+  return fetchJson<RobustnessExperimentsResponse>("/api/v1/experiments/robustness", signal);
 }
 
 export async function createSimulationJob(

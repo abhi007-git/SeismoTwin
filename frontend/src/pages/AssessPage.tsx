@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import { Box, Download, RefreshCw, Search, ShieldAlert } from "lucide-react";
+import { Box, Download, FileText, RefreshCw, Search, ShieldAlert, Sparkles } from "lucide-react";
 import type { AssessTab } from "../config/navigation";
 import { getChartThemeTokens } from "../config/themeTokens";
 import {
   DashboardApiError,
+  explainBuildingPrediction,
   fetchBuildingDetail,
   fetchBuildingNeighbors,
   fetchBuildings,
@@ -14,6 +15,7 @@ import {
   formatRegionName,
 } from "../services/dashboardApi";
 import type {
+  BuildingExplanationResponse,
   BuildingRecord,
   GraphNeighborsResponse,
   GraphSummaryResponse,
@@ -26,9 +28,12 @@ import { DisclosurePanel } from "../components/ui/DisclosurePanel";
 import { EChartSurface } from "../components/ui/EChartSurface";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
+import { MethodTooltip } from "../components/ui/MethodTooltip";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusPill } from "../components/ui/StatusPill";
 import { exportCsvRows, exportJsonFile } from "../utils/exports";
+import { openPrintableReport } from "../utils/reportGenerator";
 
 const BuildingTwin3D = lazy(() => import("../components/three/BuildingTwin3D"));
 
@@ -67,6 +72,12 @@ export function AssessPage({
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string>("");
   const [show3D, setShow3D] = useState(false);
+
+  // Building-level explainability state (Enhancement 1)
+  const [explainFold, setExplainFold] = useState<number>(1);
+  const [explanation, setExplanation] = useState<BuildingExplanationResponse | null>(null);
+  const [explainLoading, setExplainLoading] = useState(false);
+  const [explainError, setExplainError] = useState("");
 
   // Predictions table tab state
   const [predRows, setPredRows] = useState<BuildingRecord[]>([]);
@@ -275,6 +286,144 @@ export function AssessPage({
     };
   }, [selectedBuildingRecord, ct]);
 
+  const loadExplanation = useCallback(async (bid: string, foldNum: number, reg?: string) => {
+    setExplainLoading(true);
+    setExplainError("");
+    try {
+      const res = await explainBuildingPrediction({ building_id: bid, fold: foldNum, region: reg });
+      setExplanation(res);
+    } catch (err) {
+      setExplainError(err instanceof Error ? err.message : "Could not compute feature sensitivity explanation.");
+      setExplanation(null);
+    } finally {
+      setExplainLoading(false);
+    }
+  }, []);
+
+  const explainedKeyRef = useRef("");
+  useEffect(() => {
+    if (!selectedBuildingRecord?.building_id || !apiOnline) return;
+    const bid = String(selectedBuildingRecord.building_id);
+    const key = `${bid}:${explainFold}`;
+    if (explainedKeyRef.current === key) return;
+    explainedKeyRef.current = key;
+    void loadExplanation(bid, explainFold, String(selectedBuildingRecord.region ?? "").toLowerCase() || undefined);
+  }, [selectedBuildingRecord, explainFold, apiOnline, loadExplanation]);
+
+  const explainChartOption = useMemo<EChartsOption | null>(() => {
+    if (!explanation?.contributions?.length) return null;
+    const rows = [...explanation.contributions].reverse();
+    return {
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { type: "shadow" },
+        backgroundColor: ct.tooltipBg,
+        borderColor: ct.tooltipBorder,
+        textStyle: { color: ct.tooltipText },
+        valueFormatter: (v) => `${Number(v) >= 0 ? "+" : ""}${v} pp`,
+      },
+      grid: { left: 155, right: 24, top: 14, bottom: 28 },
+      xAxis: {
+        type: "value",
+        name: "ΔP (pp)",
+        nameTextStyle: { color: ct.axisText, fontSize: 11 },
+        axisLabel: { color: ct.axisText, formatter: "{value}" },
+        splitLine: { lineStyle: { color: ct.splitLine, type: "dashed" } },
+      },
+      yAxis: {
+        type: "category",
+        data: rows.map((r) => r.label),
+        axisLabel: { color: ct.axisText, fontSize: 11 },
+      },
+      series: [
+        {
+          name: "Effect on predicted class",
+          type: "bar",
+          data: rows.map((r) => {
+            const pp = Number((r.delta_prob_vs_mean * 100).toFixed(2));
+            return {
+              value: pp,
+              itemStyle: {
+                color: pp >= 0 ? "#0f766e" : "#d97706",
+                borderRadius: pp >= 0 ? [0, 4, 4, 0] : [4, 0, 0, 4],
+              },
+            };
+          }),
+        },
+      ],
+    };
+  }, [explanation, ct]);
+
+  const handleExportBuildingPdf = useCallback(() => {
+    if (!selectedBuildingRecord) return;
+    const rec = selectedBuildingRecord;
+    const bid = String(rec.building_id);
+    openPrintableReport({
+      reportType: "Individual Building Assessment",
+      title: `Building ${bid}`,
+      subtitle: `${formatRegionName(String(rec.region ?? ""))} · Damage intelligence, model uncertainty, and local feature sensitivity`,
+      subjectId: bid,
+      provenance:
+        `Source: data/processed/dashboard/experiment_data/buildings_experiment_integrated.parquet` +
+        (explanation ? ` & live SpatialMLP checkpoint ${explanation.checkpoint}` : ""),
+      methodology:
+        "Predictions reflect 5-fold spatial-block out-of-fold evaluation for SpatialMLP (tabular) and SeismoGCN (50m proximity graph). Feature sensitivity masks each input to its training-fold mean and computes exact Input × Gradient on the predicted logit.",
+      assumptions: [
+        "Spatial graph connects building centroids within a 50m Euclidean radius (EPSG:32637) inside each region.",
+        "Feature sensitivity measures model response — not physical causation of structural collapse.",
+      ],
+      limitations: [
+        "Displayed damage_lev labels have unresolved independent ground-truth provenance.",
+        "Out-of-fold aggregate Macro-F1 is ~0.313 (MLP) / ~0.312 (GCN); treat outputs as research decision support only.",
+        "Not a certified structural engineering inspection or life-safety determination.",
+      ],
+      sections: [
+        {
+          heading: "Assessment Summary",
+          kv: [
+            { label: "Building ID", value: bid },
+            { label: "Region", value: formatRegionName(String(rec.region ?? "")) },
+            { label: "Recorded Label", value: `Class ${String(rec.damage_lev ?? "—")}` },
+            { label: "MLP Prediction", value: `Class ${String(rec.mlp_predicted ?? "—")}` },
+            { label: "GCN Prediction", value: `Class ${String(rec.gcn_predicted ?? "—")}` },
+            { label: "Models Disagree?", value: rec.disagreement ? "Yes — review candidate" : "No" },
+            { label: "Normalized Entropy", value: formatDecimal(rec.normalized_entropy, 3) },
+            { label: "50m Neighbor Count", value: String(rec.spatial_degree ?? "—") },
+            { label: "EVSI Spatial (q=75)", value: formatDecimal(rec.voi_evsi_spatial_weighted_q75, 4) },
+          ],
+        },
+        ...(explanation
+          ? [
+              {
+                heading: "Plain-Language Rationale",
+                paragraphs: explanation.plain_language_rationale,
+              },
+              {
+                heading: `Local Feature Sensitivity (${explanation.checkpoint})`,
+                bars: explanation.contributions.map((c) => ({
+                  label: c.label,
+                  value: c.delta_prob_vs_mean * 100,
+                  display: `${c.delta_prob_vs_mean >= 0 ? "+" : ""}${(c.delta_prob_vs_mean * 100).toFixed(2)} pp`,
+                  tone: c.delta_prob_vs_mean >= 0 ? ("teal" as const) : ("amber" as const),
+                })),
+                table: {
+                  headers: ["Feature", "Value", "Train Mean ± SD", "z-score", "ΔP vs Mean", "Input×Grad"],
+                  rows: explanation.contributions.map((c) => [
+                    c.label,
+                    `${c.raw_value.toFixed(2)} ${c.unit}`,
+                    `${c.training_mean.toFixed(1)} ± ${c.training_std.toFixed(1)}`,
+                    c.z_score.toFixed(2),
+                    `${c.delta_prob_vs_mean >= 0 ? "+" : ""}${(c.delta_prob_vs_mean * 100).toFixed(2)} pp`,
+                    c.input_x_gradient.toFixed(3),
+                  ]),
+                },
+              },
+            ]
+          : []),
+      ],
+    });
+  }, [selectedBuildingRecord, explanation]);
+
   const degHistOption = useMemo<EChartsOption>(
     () => ({
       tooltip: {
@@ -363,10 +512,19 @@ export function AssessPage({
               type="button"
               className="sx-btn"
               disabled={!selectedBuildingRecord}
-              onClick={() => selectedBuildingRecord && exportJsonFile(`building_${selectedBuildingId}.json`, selectedBuildingRecord)}
+              onClick={() => selectedBuildingRecord && exportJsonFile(`building_${selectedBuildingId}.json`, { record: selectedBuildingRecord, explanation })}
             >
               <Download size={14} />
               <span>Export JSON</span>
+            </button>
+            <button
+              type="button"
+              className="sx-btn"
+              disabled={!selectedBuildingRecord}
+              onClick={handleExportBuildingPdf}
+            >
+              <FileText size={14} />
+              <span>Export Report (PDF)</span>
             </button>
           </form>
 
@@ -408,7 +566,14 @@ export function AssessPage({
                     <strong>Class {String(selectedBuildingRecord.gcn_predicted ?? "—")}</strong>
                   </div>
                   <div className="sx-kv-item">
-                    <span>Normalized entropy</span>
+                    <span>
+                      Normalized entropy
+                      <MethodTooltip
+                        term="Uncertainty (normalized entropy)"
+                        plain="How unsure the model is about its prediction: 0 means confident, 1 means evenly split across all 4 classes."
+                        technical="H_norm = -Σ p_k ln(p_k) / ln(4), averaged over MLP and GCN class probabilities."
+                      />
+                    </span>
                     <strong>{formatDecimal(selectedBuildingRecord.normalized_entropy, 3)}</strong>
                   </div>
                   <div className="sx-kv-item">
@@ -416,7 +581,14 @@ export function AssessPage({
                     <strong>{selectedBuildingRecord.disagreement ? "Yes — review candidate" : "No"}</strong>
                   </div>
                   <div className="sx-kv-item">
-                    <span>50m neighbor count</span>
+                    <span>
+                      50m neighbor count
+                      <MethodTooltip
+                        term="Nearby connections"
+                        plain="Number of neighboring building centroids within a 50m radius inside the same region."
+                        technical="Degree in the undirected EPSG:32637 proximity graph (not a road or structural network)."
+                      />
+                    </span>
                     <strong>{selectedBuildingRecord.spatial_degree ?? "—"}</strong>
                   </div>
                 </div>
@@ -431,6 +603,107 @@ export function AssessPage({
                   <EChartSurface option={probChartOption} height={240} theme={theme} ariaLabel="MLP vs GCN class probability comparison chart" />
                 </ChartCard>
               )}
+
+              {/* Enhancement 1: Live Building-Level Explainability */}
+              <section className="sx-card sx-stack" style={{ gap: 14 }}>
+                <div className="sx-card-head" style={{ marginBottom: 0 }}>
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <Sparkles size={16} aria-hidden="true" style={{ color: "var(--st-accent-primary)" }} />
+                      <h2 className="sx-card-title">Why did the model predict this class?</h2>
+                      <EvidenceBadge status="model" labelOverride="Local sensitivity" />
+                    </div>
+                    <p className="sx-card-desc">
+                      Computed live on saved SpatialMLP checkpoint weights using controlled mean-masking perturbation and Input × Gradient (non-causal).
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <select
+                      className="sx-select"
+                      style={{ minHeight: 32, fontSize: "0.8rem" }}
+                      value={explainFold}
+                      onChange={(e) => setExplainFold(Number(e.target.value))}
+                      aria-label="Validation fold checkpoint"
+                    >
+                      {[1, 2, 3, 4, 5].map((f) => (
+                        <option key={f} value={f}>Fold {f}</option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="sx-btn"
+                      style={{ minHeight: 32 }}
+                      disabled={explainLoading}
+                      onClick={() => {
+                        explainedKeyRef.current = `${String(selectedBuildingRecord.building_id)}:${explainFold}`;
+                        void loadExplanation(String(selectedBuildingRecord.building_id), explainFold, String(selectedBuildingRecord.region ?? "").toLowerCase() || undefined);
+                      }}
+                    >
+                      <RefreshCw size={13} className={explainLoading ? "spin" : ""} />
+                      <span>{explainLoading ? "Computing…" : "Recompute"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {explainError && <ErrorBanner message={explainError} />}
+
+                {explanation && (
+                  <>
+                    <ul className="sx-rationale-list">
+                      {explanation.plain_language_rationale.map((line, i) => (
+                        <li key={i}>{line}</li>
+                      ))}
+                    </ul>
+
+                    {explainChartOption && (
+                      <EChartSurface
+                        option={explainChartOption}
+                        height={215}
+                        theme={theme}
+                        ariaLabel="Horizontal diverging bar chart of feature sensitivity in percentage points"
+                      />
+                    )}
+
+                    <DisclosurePanel title="Exact sensitivity & Input × Gradient table" summary={explanation.checkpoint}>
+                      <div className="sx-table-wrap">
+                        <table className="sx-table">
+                          <thead>
+                            <tr>
+                              <th>Feature</th>
+                              <th>Building value</th>
+                              <th>Train Mean ± SD</th>
+                              <th>z-score</th>
+                              <th>ΔP vs Mean</th>
+                              <th>Input × Grad</th>
+                              <th>±1 SD shift</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {explanation.contributions.map((c) => (
+                              <tr key={c.feature}>
+                                <td><strong>{c.label}</strong></td>
+                                <td className="sx-mono">{c.raw_value.toFixed(2)} {c.unit}</td>
+                                <td className="sx-mono">{c.training_mean.toFixed(1)} ± {c.training_std.toFixed(1)}</td>
+                                <td className="sx-mono">{c.z_score.toFixed(2)}</td>
+                                <td className="sx-mono" style={{ color: c.delta_prob_vs_mean >= 0 ? "var(--st-status-ok)" : "var(--st-status-warn)" }}>
+                                  {c.delta_prob_vs_mean >= 0 ? "+" : ""}{(c.delta_prob_vs_mean * 100).toFixed(2)} pp
+                                </td>
+                                <td className="sx-mono">{c.input_x_gradient.toFixed(3)}</td>
+                                <td className="sx-mono">
+                                  {(c.sensitivity_plus_1sd * 100).toFixed(1)} / {(c.sensitivity_minus_1sd * 100).toFixed(1)} pp
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <p style={{ fontSize: "0.78rem", color: "var(--st-text-muted)", margin: "10px 0 0" }}>
+                        {explanation.warnings.join(" ")}
+                      </p>
+                    </DisclosurePanel>
+                  </>
+                )}
+              </section>
 
               <DisclosurePanel title="Technical site & hazard features" summary="dem_raw, epicenter_raw, fault_raw, lithology_raw, pgv_raw, VOI">
                 <div className="sx-kv-grid">

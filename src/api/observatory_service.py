@@ -1114,3 +1114,424 @@ def inspect_uploaded_dataset(filename: str, fmt: str, content: str) -> dict[str,
         }
 
     raise HTTPException(status_code=400, detail="Unsupported format. Supported: csv, geojson.")
+
+
+# ============================================================
+# v3 ENHANCEMENTS: EXPLAINABILITY, STRATEGY COMPARISON & ROBUSTNESS
+# ============================================================
+
+_FEATURE_DISPLAY_META: dict[str, dict[str, str]] = {
+    "dem_raw": {
+        "label": "Elevation (DEM)",
+        "unit": "m",
+        "plain": "Ground elevation at the building location sampled from the digital elevation model.",
+    },
+    "epicenter_raw": {
+        "label": "Distance to epicenter",
+        "unit": "m",
+        "plain": "Distance between the building and the mainshock epicenter.",
+    },
+    "fault_raw": {
+        "label": "Distance to fault",
+        "unit": "m",
+        "plain": "Distance from the building to the mapped fault rupture trace.",
+    },
+    "lithology_raw": {
+        "label": "Surface geology (lithology)",
+        "unit": "code",
+        "plain": "Categorical geological/soil unit code at the building site.",
+    },
+    "pgv_raw": {
+        "label": "Peak ground velocity (PGV)",
+        "unit": "cm/s",
+        "plain": "Estimated peak ground shaking velocity at the building site.",
+    },
+}
+
+
+def explain_building_prediction(
+    buildings_df: pd.DataFrame,
+    building_id: str,
+    fold: int = 1,
+    region: Optional[str] = None,
+) -> dict[str, Any]:
+    """Local controlled-perturbation and Input x Gradient sensitivity on real SpatialMLP weights."""
+    rows = buildings_df[buildings_df["building_id"] == str(building_id)]
+    if rows.empty:
+        raise HTTPException(status_code=404, detail=f"Building not found: {building_id}")
+    r = rows.iloc[0]
+    actual_region = str(r["region"]).strip().lower()
+    ckpt_region = (region or actual_region).strip().lower()
+    if ckpt_region not in REGIONS:
+        ckpt_region = actual_region
+
+    ckpt_path = _resolve_checkpoint_path("mlp", ckpt_region, fold, None)
+
+    import torch
+    import torch.nn as nn
+
+    with _MODEL_LOCK:
+        cache_key = str(ckpt_path)
+        if cache_key not in _CHECKPOINT_CACHE:
+            ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+            _CHECKPOINT_CACHE[cache_key] = ckpt
+        else:
+            ckpt = _CHECKPOINT_CACHE[cache_key]
+
+    mean = ckpt["feature_mean"].float()
+    std = ckpt["feature_std"].float().clone()
+    std[std == 0] = 1.0
+    hidden_dim = int(ckpt.get("hidden_dim", 64))
+    dropout = float(ckpt.get("dropout", 0.3))
+
+    class _SpatialMLP(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.network = nn.Sequential(
+                nn.Linear(5, hidden_dim),
+                nn.ReLU(),
+                nn.Dropout(dropout),
+                nn.Linear(hidden_dim, 4),
+            )
+
+        def forward(self, inp: torch.Tensor) -> torch.Tensor:
+            return self.network(inp)
+
+    model = _SpatialMLP()
+    model.load_state_dict(ckpt["model_state_dict"])
+    model.eval()
+
+    raw_vec = np.array([float(r[col]) for col in FEATURE_NAMES], dtype=np.float32)
+    z_base = ((torch.from_numpy(raw_vec).unsqueeze(0) - mean) / std).detach().clone()
+    z_base.requires_grad_(True)
+
+    logits_base = model(z_base)
+    probs_base = torch.softmax(logits_base, dim=-1).squeeze(0)
+    pred_idx = int(torch.argmax(probs_base).item())
+    pred_prob = float(probs_base[pred_idx].item())
+
+    # Exact local Input x Gradient attribution on the predicted-class logit
+    model.zero_grad()
+    logits_base[0, pred_idx].backward()
+    grad_vec = z_base.grad.squeeze(0).detach().numpy()
+    z_np = z_base.detach().squeeze(0).numpy()
+    probs_base_np = probs_base.detach().numpy()
+
+    contributions: list[dict[str, Any]] = []
+    with torch.no_grad():
+        for i, fname in enumerate(FEATURE_NAMES):
+            z_mean_masked = z_base.detach().clone()
+            z_mean_masked[0, i] = 0.0  # Training-fold mean in standardized space
+            p_masked = torch.softmax(model(z_mean_masked), dim=-1).squeeze(0).numpy()
+            delta_mean_mask = float(probs_base_np[pred_idx] - p_masked[pred_idx])
+
+            z_plus = z_base.detach().clone()
+            z_plus[0, i] = z_plus[0, i] + 1.0
+            p_plus = torch.softmax(model(z_plus), dim=-1).squeeze(0).numpy()
+
+            z_minus = z_base.detach().clone()
+            z_minus[0, i] = z_minus[0, i] - 1.0
+            p_minus = torch.softmax(model(z_minus), dim=-1).squeeze(0).numpy()
+
+            meta = _FEATURE_DISPLAY_META[fname]
+            contributions.append({
+                "feature": fname,
+                "label": meta["label"],
+                "unit": meta["unit"],
+                "plain_description": meta["plain"],
+                "raw_value": float(raw_vec[i]),
+                "training_mean": float(mean[i].item()),
+                "training_std": float(std[i].item()),
+                "z_score": float(z_np[i]),
+                "delta_prob_vs_mean": delta_mean_mask,
+                "input_x_gradient": float(z_np[i] * grad_vec[i]),
+                "gradient_logit": float(grad_vec[i]),
+                "sensitivity_plus_1sd": float(p_plus[pred_idx] - probs_base_np[pred_idx]),
+                "sensitivity_minus_1sd": float(p_minus[pred_idx] - probs_base_np[pred_idx]),
+            })
+
+    contributions.sort(key=lambda item: abs(item["delta_prob_vs_mean"]), reverse=True)
+
+    # Plain-language prioritization rationale using real dataset values
+    entropy = _clean(r.get("uncertainty_normalized_entropy"))
+    degree = _clean(r.get("inspection_spatial_degree"))
+    disagree = bool(r.get("uncertainty_model_disagreement")) if "uncertainty_model_disagreement" in r.index else False
+    rank_voi = _clean(r.get("voi_rank_global_voi_spatial_weighted_q75"))
+    evsi_sw = _clean(r.get("voi_evsi_spatial_weighted_q75"))
+
+    ent_pct = float((buildings_df["uncertainty_normalized_entropy"] <= (entropy or 0.0)).mean() * 100.0) if entropy is not None else None
+    deg_pct = float((buildings_df["inspection_spatial_degree"] <= (degree or 0)).mean() * 100.0) if degree is not None else None
+
+    rationale_points: list[str] = []
+    if contributions:
+        top = contributions[0]
+        direction = "increases" if top["delta_prob_vs_mean"] >= 0 else "lowers"
+        rationale_points.append(
+            f"Relative to the training-fold average, {top['label'].lower()} ({top['raw_value']:.2f} {top['unit']}) "
+            f"{direction} the MLP probability for Class {pred_idx + 1} by {abs(top['delta_prob_vs_mean']) * 100:.1f} percentage points."
+        )
+    if entropy is not None and ent_pct is not None:
+        rationale_points.append(
+            f"Predictive uncertainty (normalized entropy {entropy:.3f}) is higher than {ent_pct:.0f}% of the 30,122 buildings in the study."
+        )
+    if disagree:
+        rationale_points.append(
+            "The tabular model (MLP) and the 50m spatial-graph model (GCN) predict different classes — flagging this building for human review."
+        )
+    if degree is not None and deg_pct is not None:
+        rationale_points.append(
+            f"It has {int(degree)} neighboring buildings within a 50m radius (more connected than {deg_pct:.0f}% of the inventory)."
+        )
+
+    return {
+        "building_id": str(building_id),
+        "region": actual_region,
+        "checkpoint": ckpt_path.name,
+        "fold": fold,
+        "method": "Controlled baseline perturbation (training-fold mean masking) + Input × Gradient on SpatialMLP",
+        "scope": "local_individual_explanation",
+        "observed_damage_lev": _clean(r.get("damage_lev")),
+        "predicted_class": pred_idx + 1,
+        "predicted_probability": pred_prob,
+        "probabilities": {f"class_{i + 1}": float(probs_base_np[i]) for i in range(4)},
+        "contributions": contributions,
+        "prioritization_context": {
+            "normalized_entropy": entropy,
+            "entropy_percentile": round(ent_pct, 1) if ent_pct is not None else None,
+            "spatial_degree": degree,
+            "degree_percentile": round(deg_pct, 1) if deg_pct is not None else None,
+            "model_disagreement": disagree,
+            "global_voi_spatial_rank_q75": rank_voi,
+            "evsi_spatial_weighted_q75": evsi_sw,
+        },
+        "plain_language_rationale": rationale_points,
+        "warnings": [
+            "Feature contributions describe how the saved SpatialMLP responds to input values — they do NOT prove physical causation of damage.",
+            "This local explanation applies only to this building and checkpoint; see Research → Robustness for global feature ablation across all folds.",
+            "Damage labels (damage_lev) have unresolved independent ground-truth provenance.",
+        ],
+    }
+
+
+def compare_inspection_strategies(
+    buildings_df: pd.DataFrame,
+    strategies: list[str],
+    allocation: str = "global",
+    budget_fraction: float = 0.05,
+    reliability: int = 75,
+    region: Optional[str] = None,
+) -> dict[str, Any]:
+    """Compare 2-6 inspection strategies under identical population, budget, allocation, and reliability."""
+    valid_strats = [s for s in strategies if s in _RANK_COLUMN_TEMPLATES]
+    # Preserve order and deduplicate
+    seen: set[str] = set()
+    ordered = []
+    for s in valid_strats:
+        if s not in seen:
+            seen.add(s)
+            ordered.append(s)
+
+    if len(ordered) < 2:
+        raise HTTPException(status_code=400, detail="Select at least 2 supported strategies to compare.")
+    if allocation not in ("global", "region_stratified"):
+        raise HTTPException(status_code=400, detail="allocation must be 'global' or 'region_stratified'.")
+    if reliability not in (60, 75, 90):
+        raise HTTPException(status_code=400, detail="reliability must be 60, 75, or 90.")
+
+    region_key = region.strip().lower() if region else None
+    if region_key and region_key not in REGIONS:
+        raise HTTPException(status_code=404, detail=f"Unknown region: {region}")
+
+    base_total_budget = max(1, int(round(len(buildings_df) * budget_fraction)))
+    frame = buildings_df[buildings_df["region"] == region_key] if region_key else buildings_df
+    population_count = int(len(frame))
+
+    # Region-stratified quotas computed once on full inventory (matching dashboard_api.py)
+    pop_counts = buildings_df["region"].value_counts().reindex(REGIONS, fill_value=0)
+    exact = pop_counts / pop_counts.sum() * base_total_budget
+    quotas = exact.apply(math.floor).astype(int)
+    remainder = base_total_budget - int(quotas.sum())
+    for reg_name in (exact - quotas).sort_values(ascending=False).index[:remainder]:
+        quotas.loc[reg_name] += 1
+    quota_dict = {str(k): int(v) for k, v in quotas.to_dict().items()}
+    if region_key:
+        quota_dict = {region_key: quota_dict[region_key]}
+
+    selected_sets: dict[str, set[str]] = {}
+    strategy_summaries: list[dict[str, Any]] = []
+    appearances: dict[str, list[str]] = {}
+
+    evsi_uw_col = f"voi_evsi_unweighted_q{reliability}"
+    evsi_sw_col = f"voi_evsi_spatial_weighted_q{reliability}"
+
+    for strat in ordered:
+        rank_col = _RANK_COLUMN_TEMPLATES[strat][allocation].format(q=reliability)
+        if rank_col not in frame.columns:
+            raise HTTPException(status_code=500, detail=f"Ranking column unavailable: {rank_col}")
+
+        if allocation == "global":
+            sel = frame.sort_values(rank_col, ascending=True).head(base_total_budget)
+        else:
+            parts = []
+            for reg_name, q in quota_dict.items():
+                parts.append(frame[frame["region"] == reg_name].sort_values(rank_col, ascending=True).head(q))
+            sel = pd.concat(parts, ignore_index=False) if parts else frame.head(0)
+
+        ids = set(sel["building_id"].astype(str).tolist())
+        selected_sets[strat] = ids
+        for bid in ids:
+            appearances.setdefault(bid, []).append(strat)
+
+        damage_counts = {
+            str(int(k)): int(v)
+            for k, v in sel["damage_lev"].value_counts().sort_index().items()
+        }
+        reg_counts = {
+            str(k): int(v)
+            for k, v in sel["region"].value_counts().to_dict().items()
+        }
+        strategy_summaries.append({
+            "strategy": strat,
+            "ranking_column": rank_col,
+            "selected_count": int(len(sel)),
+            "unique_count": 0,  # Populated below
+            "mean_normalized_entropy": _clean(sel["uncertainty_normalized_entropy"].mean()),
+            "mean_spatial_degree": _clean(sel["inspection_spatial_degree"].mean()),
+            "mean_evsi_unweighted": _clean(sel[evsi_uw_col].mean()) if evsi_uw_col in sel.columns else None,
+            "mean_evsi_spatial_weighted": _clean(sel[evsi_sw_col].mean()) if evsi_sw_col in sel.columns else None,
+            "disagreement_count": int(sel["uncertainty_model_disagreement"].astype(bool).sum()) if "uncertainty_model_disagreement" in sel.columns else 0,
+            "coverage_fraction": round(len(sel) / max(population_count, 1), 6),
+            "damage_class_counts": damage_counts,
+            "regional_breakdown": reg_counts,
+        })
+
+    # Unique selections & overlap / Jaccard matrices
+    overlap_matrix: list[list[int]] = []
+    jaccard_matrix: list[list[float]] = []
+    for i, s_a in enumerate(ordered):
+        set_a = selected_sets[s_a]
+        others = set().union(*(selected_sets[s] for s in ordered if s != s_a))
+        strategy_summaries[i]["unique_count"] = int(len(set_a - others))
+        row_cnt = []
+        row_jac = []
+        for s_b in ordered:
+            set_b = selected_sets[s_b]
+            inter = len(set_a & set_b)
+            union = len(set_a | set_b)
+            row_cnt.append(int(inter))
+            row_jac.append(round(inter / union, 4) if union > 0 else 0.0)
+        overlap_matrix.append(row_cnt)
+        jaccard_matrix.append(row_jac)
+
+    # Top consensus buildings selected by >= 2 strategies
+    consensus_ids = [bid for bid, s_list in appearances.items() if len(s_list) >= 2]
+    consensus_rows: list[dict[str, Any]] = []
+    if consensus_ids:
+        sub = frame[frame["building_id"].astype(str).isin(consensus_ids)].copy()
+        sub["_consensus"] = sub["building_id"].astype(str).map(lambda b: len(appearances[b]))
+        sort_cols = ["_consensus"]
+        sort_asc = [False]
+        if evsi_sw_col in sub.columns:
+            sort_cols.append(evsi_sw_col)
+            sort_asc.append(False)
+        for _, row in sub.sort_values(sort_cols, ascending=sort_asc).head(25).iterrows():
+            bid = str(row["building_id"])
+            consensus_rows.append({
+                "building_id": bid,
+                "region": str(row["region"]),
+                "damage_lev": _clean(row["damage_lev"]),
+                "selected_by_count": len(appearances[bid]),
+                "selected_by": appearances[bid],
+                "normalized_entropy": _clean(row["uncertainty_normalized_entropy"]),
+                "spatial_degree": _clean(row["inspection_spatial_degree"]),
+                "evsi_spatial_weighted": _clean(row.get(evsi_sw_col)),
+                "disagreement": bool(row.get("uncertainty_model_disagreement", False)),
+            })
+
+    return {
+        "constraints": {
+            "region": region_key or "all",
+            "population_count": population_count,
+            "allocation": allocation,
+            "budget_fraction": budget_fraction,
+            "requested_budget": base_total_budget,
+            "reliability": reliability,
+            "region_quotas": quota_dict if allocation == "region_stratified" else None,
+        },
+        "strategies": ordered,
+        "summaries": strategy_summaries,
+        "overlap_matrix": overlap_matrix,
+        "jaccard_matrix": jaccard_matrix,
+        "consensus_buildings": consensus_rows,
+        "qualification": (
+            "All strategies are evaluated on the exact same building population, budget, allocation rule, and "
+            "reliability quantile. EVSI values are analytical expected-accuracy gains under assumed inspection "
+            "reliability and spatial consequence weighting — not observed real-world damage reductions."
+        ),
+    }
+
+
+def get_robustness_experiments() -> dict[str, Any]:
+    """Aggregate real completed robustness, ablation, fold-variation, and external-validation outputs."""
+    exp_root = ROOT / "experiments"
+
+    def _load_csv_block(rel_path: str, label: str, note: str, limit: Optional[int] = None) -> dict[str, Any]:
+        p = exp_root / rel_path
+        if not p.exists():
+            return {
+                "label": label,
+                "source_file": f"experiments/{rel_path}",
+                "status": "unavailable",
+                "row_count": 0,
+                "rows": [],
+                "note": note,
+            }
+        df = pd.read_csv(p)
+        rows_df = df.head(limit) if limit is not None else df
+        return {
+            "label": label,
+            "source_file": f"experiments/{rel_path}",
+            "status": "completed_experiment",
+            "row_count": int(len(df)),
+            "rows": _clean_records(rows_df),
+            "note": note,
+        }
+
+    return {
+        "feature_ablation": _load_csv_block(
+            "spatial_feature_ablation/feature_ablation_summary.csv",
+            "Spatial Feature Ablation",
+            "Compares subsets of the 5 raw site/hazard features under pooled and within-region spatial validation.",
+        ),
+        "gcn_loss_ablation": _load_csv_block(
+            "gcn_loss_ablation_50m/all_methods_pooled_comparison.csv",
+            "GCN Class-Weighting Loss Ablation (50m Graph)",
+            "Evaluates unweighted, sqrt-inverse, inverse, and effective-number loss weights on pooled out-of-fold predictions.",
+        ),
+        "voi_budget_stability": _load_csv_block(
+            "inspection_voi_robustness/inspection_voi_budget_stability.csv",
+            "VOI Selection Stability Across Budgets (1% / 5% / 10%)",
+            "Measures Jaccard similarity and containment of prioritized building sets when inspection budget changes.",
+        ),
+        "voi_reliability_stability": _load_csv_block(
+            "inspection_voi_robustness/inspection_voi_reliability_stability.csv",
+            "VOI Selection Stability Across Reliability (60% / 75% / 90%)",
+            "Evaluates whether prioritized sets shift under different assumed inspection reliability levels.",
+        ),
+        "voi_strategy_overlap": _load_csv_block(
+            "inspection_voi_robustness/inspection_voi_strategy_overlap.csv",
+            "Archived Strategy Overlap Matrix",
+            "Precomputed pairwise overlap across the six ranking strategies from the VOI robustness audit.",
+            limit=200,
+        ),
+        "gcn_fold_variation": _load_csv_block(
+            "spatial_gcn_50m/gcn_metrics.csv",
+            "Fold-by-Fold Spatial CV Variation (SeismoGCN 50m)",
+            "Shows variance across all 5 spatial blocks per region (Antakya, Jindires, Nurdagi).",
+        ),
+        "external_validation": _load_csv_block(
+            "external_validation_confidence/external_matching_confidence_summary.csv",
+            "External Comparison Matching Confidence",
+            "Summarizes spatial matching against Microsoft Nurdagi footprints and UNOSAT Jindires points — external comparison only, not full field validation.",
+        ),
+    }

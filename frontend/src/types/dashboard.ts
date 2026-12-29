@@ -554,3 +554,108 @@ export interface EndpointProbeResult {
   latencyMs: number;
   detail: string;
 }
+
+// --- v3 Enhancements: Explainability, Strategy Comparison, Robustness ---
+
+export interface FeatureContribution {
+  feature: string;
+  label: string;
+  unit: string;
+  plain_description: string;
+  raw_value: number;
+  training_mean: number;
+  training_std: number;
+  z_score: number;
+  delta_prob_vs_mean: number;
+  input_x_gradient: number;
+  gradient_logit: number;
+  sensitivity_plus_1sd: number;
+  sensitivity_minus_1sd: number;
+}
+
+export interface BuildingExplanationResponse {
+  building_id: string;
+  region: string;
+  checkpoint: string;
+  fold: number;
+  method: string;
+  scope: string;
+  observed_damage_lev: number | null;
+  predicted_class: number;
+  predicted_probability: number;
+  probabilities: Record<string, number>;
+  contributions: FeatureContribution[];
+  prioritization_context: {
+    normalized_entropy: number | null;
+    entropy_percentile: number | null;
+    spatial_degree: number | null;
+    degree_percentile: number | null;
+    model_disagreement: boolean;
+    global_voi_spatial_rank_q75: number | null;
+    evsi_spatial_weighted_q75: number | null;
+  };
+  plain_language_rationale: string[];
+  warnings: string[];
+}
+
+export interface StrategyComparisonSummary {
+  strategy: string;
+  ranking_column: string;
+  selected_count: number;
+  unique_count: number;
+  mean_normalized_entropy: number | null;
+  mean_spatial_degree: number | null;
+  mean_evsi_unweighted: number | null;
+  mean_evsi_spatial_weighted: number | null;
+  disagreement_count: number;
+  coverage_fraction: number;
+  damage_class_counts: Record<string, number>;
+  regional_breakdown: Record<string, number>;
+}
+
+export interface StrategyComparisonResponse {
+  constraints: {
+    region: string;
+    population_count: number;
+    allocation: "global" | "region_stratified";
+    budget_fraction: number;
+    requested_budget: number;
+    reliability: 60 | 75 | 90;
+    region_quotas: Record<string, number> | null;
+  };
+  strategies: string[];
+  summaries: StrategyComparisonSummary[];
+  overlap_matrix: number[][];
+  jaccard_matrix: number[][];
+  consensus_buildings: Array<{
+    building_id: string;
+    region: string;
+    damage_lev: number | null;
+    selected_by_count: number;
+    selected_by: string[];
+    normalized_entropy: number | null;
+    spatial_degree: number | null;
+    evsi_spatial_weighted: number | null;
+    disagreement: boolean;
+  }>;
+  qualification: string;
+}
+
+export interface RobustnessBlock {
+  label: string;
+  source_file: string;
+  status: string;
+  row_count: number;
+  rows: Array<Record<string, unknown>>;
+  note: string;
+}
+
+export interface RobustnessExperimentsResponse {
+  feature_ablation: RobustnessBlock;
+  gcn_loss_ablation: RobustnessBlock;
+  voi_budget_stability: RobustnessBlock;
+  voi_reliability_stability: RobustnessBlock;
+  voi_strategy_overlap: RobustnessBlock;
+  gcn_fold_variation: RobustnessBlock;
+  external_validation: RobustnessBlock;
+}

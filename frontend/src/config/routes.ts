@@ -101,7 +101,10 @@ export function resolveRouteFromLocation(
 
     case "/app/research": {
       const rt: ResearchTab =
-        tabParam === "models" || tabParam === "statistics" || tabParam === "limitations"
+        tabParam === "models" ||
+        tabParam === "robustness" ||
+        tabParam === "statistics" ||
+        tabParam === "limitations"
           ? tabParam
           : "methodology";
       return { kind: "app", navId: "research", assessTab: "record", researchTab: rt, canonicalPath: `/app/research${rawSearch}`, needsReplace: hadTrailing };

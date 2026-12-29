@@ -21,10 +21,14 @@ import type {
   StudyRegionFilter,
   ThemeMode,
 } from "../types/dashboard";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
+import { MethodTooltip } from "../components/ui/MethodTooltip";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusPill } from "../components/ui/StatusPill";
 import { exportGeoJsonFile } from "../utils/exports";
+
+type MapLayerMode = "damage" | "uncertainty" | "disagreement" | "degree";
 
 setWorkerUrl(maplibreWorkerUrl);
 
@@ -68,9 +72,50 @@ function buildCentroids() {
   };
 }
 
-function createMapStyle(theme: ThemeMode): StyleSpecification {
+function createBuildingColorExpr(layerMode: MapLayerMode, ct: ReturnType<typeof getChartThemeTokens>, isDark: boolean) {
+  if (layerMode === "uncertainty") {
+    return [
+      "interpolate",
+      ["linear"],
+      ["coalesce", ["to-number", ["get", "uncertainty"]], 0],
+      0.0, "#0d9488",
+      0.65, "#eab308",
+      1.0, "#dc2626",
+    ];
+  }
+  if (layerMode === "disagreement") {
+    return [
+      "case",
+      ["==", ["get", "disagreement"], true],
+      "#f59e0b",
+      isDark ? "#475569" : "#94a3b8",
+    ];
+  }
+  if (layerMode === "degree") {
+    return [
+      "interpolate",
+      ["linear"],
+      ["coalesce", ["to-number", ["get", "spatial_degree"]], 0],
+      0, "#94a3b8",
+      12, "#0ea5e9",
+      35, "#0f766e",
+    ];
+  }
+  return [
+    "match",
+    ["coalesce", ["get", "damage_lev"], ["get", "damage_class"], 0],
+    1, ct.severity["1"],
+    2, ct.severity["2"],
+    3, ct.severity["3"],
+    4, ct.severity["4"],
+    ct.severity.unknown,
+  ];
+}
+
+function createMapStyle(theme: ThemeMode, layerMode: MapLayerMode = "damage"): StyleSpecification {
   const isDark = theme === "dark";
   const ct = getChartThemeTokens(theme);
+  const colorExpr = createBuildingColorExpr(layerMode, ct, isDark) as unknown as string;
   return {
     version: 8,
     name: "SeismoTwin-Calm-Reference",
@@ -100,15 +145,7 @@ function createMapStyle(theme: ThemeMode): StyleSpecification {
         source: "buildings",
         filter: ["in", ["geometry-type"], ["literal", ["Polygon", "MultiPolygon"]]],
         paint: {
-          "fill-color": [
-            "match",
-            ["coalesce", ["get", "damage_lev"], ["get", "damage_class"], 0],
-            1, ct.severity["1"],
-            2, ct.severity["2"],
-            3, ct.severity["3"],
-            4, ct.severity["4"],
-            ct.severity.unknown,
-          ],
+          "fill-color": colorExpr,
           "fill-opacity": 0.72,
         },
       },
@@ -128,16 +165,13 @@ function createMapStyle(theme: ThemeMode): StyleSpecification {
         source: "buildings",
         filter: ["==", ["geometry-type"], "Point"],
         paint: {
-          "circle-radius": 4.2,
-          "circle-color": [
-            "match",
-            ["coalesce", ["get", "damage_lev"], ["get", "damage_class"], 0],
-            1, ct.severity["1"],
-            2, ct.severity["2"],
-            3, ct.severity["3"],
-            4, ct.severity["4"],
-            ct.severity.unknown,
-          ],
+          "circle-radius": layerMode === "disagreement"
+            ? ["case", ["==", ["get", "disagreement"], true], 6.0, 3.3]
+            : 4.5,
+          "circle-color": colorExpr,
+          "circle-opacity": layerMode === "disagreement"
+            ? ["case", ["==", ["get", "disagreement"], true], 0.96, 0.42]
+            : 0.88,
           "circle-stroke-width": 0.8,
           "circle-stroke-color": isDark ? "#0f1318" : "#ffffff",
         },
@@ -191,6 +225,10 @@ export function ExplorePage({
   const [webglOk] = useState(() => hasWebGL());
 
   const [damageFilter, setDamageFilter] = useState<string>("all");
+  const [layerMode, setLayerMode] = useState<MapLayerMode>("damage");
+  const [minUncertainty, setMinUncertainty] = useState<number>(0);
+  const [minDegree, setMinDegree] = useState<number>(0);
+  const [onlyDisagree, setOnlyDisagree] = useState<boolean>(false);
   const [showCentroids, setShowCentroids] = useState(true);
   const [geoJson, setGeoJson] = useState<RegionGeoJsonCollection | null>(null);
   const [loadedMode, setLoadedMode] = useState<string>("");
@@ -247,14 +285,14 @@ export function ExplorePage({
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.setStyle(createMapStyle(theme));
+    map.setStyle(createMapStyle(theme, layerMode));
     map.once("style.load", () => {
       setMapReady(true);
       const src = map.getSource("buildings") as GeoJSONSource | undefined;
       if (src && geoJson) src.setData(geoJson as unknown as Parameters<GeoJSONSource["setData"]>[0]);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [theme]);
+  }, [theme, layerMode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -284,17 +322,27 @@ export function ExplorePage({
       src.setData({ type: "FeatureCollection", features: [] });
       return;
     }
-    const filtered =
-      damageFilter === "all"
-        ? geoJson
-        : {
-            ...geoJson,
-            features: geoJson.features.filter(
-              (f) => String(f.properties?.damage_lev ?? f.properties?.damage_class ?? "") === damageFilter,
-            ),
-          };
+    const filtered = {
+      ...geoJson,
+      features: geoJson.features.filter((f) => {
+        const props = (f.properties ?? {}) as Record<string, unknown>;
+        if (damageFilter !== "all" && String(props.damage_lev ?? props.damage_class ?? "") !== damageFilter) {
+          return false;
+        }
+        if (minUncertainty > 0 && typeof props.uncertainty === "number" && props.uncertainty < minUncertainty) {
+          return false;
+        }
+        if (minDegree > 0 && typeof props.spatial_degree === "number" && props.spatial_degree < minDegree) {
+          return false;
+        }
+        if (onlyDisagree && props.disagreement !== undefined && props.disagreement !== true) {
+          return false;
+        }
+        return true;
+      }),
+    };
     src.setData(filtered as unknown as Parameters<GeoJSONSource["setData"]>[0]);
-  }, [geoJson, damageFilter, mapReady]);
+  }, [geoJson, damageFilter, minUncertainty, minDegree, onlyDisagree, mapReady]);
 
   const autoLoadedMapRef = useRef(false);
   useEffect(() => {
@@ -351,7 +399,7 @@ export function ExplorePage({
     [onChangeRegion],
   );
 
-  const handleLoadViewport = useCallback(async () => {
+  const handleLoadViewport = useCallback(async (overrideMode?: MapLayerMode) => {
     const map = mapRef.current;
     setLoadingMap(true);
     setMapError(null);
@@ -363,7 +411,7 @@ export function ExplorePage({
         max_lon: b ? b.getEast() : undefined,
         min_lat: b ? b.getSouth() : undefined,
         max_lat: b ? b.getNorth() : undefined,
-        limit: 1200,
+        limit: 1800,
       });
       const fc: RegionGeoJsonCollection = {
         type: "FeatureCollection",
@@ -378,40 +426,100 @@ export function ExplorePage({
               damage_lev: x.damage_lev,
               mlp_pred: x.mlp_predicted,
               gcn_pred: x.gcn_predicted,
+              uncertainty: x.normalized_entropy ?? x.uncertainty ?? undefined,
+              disagreement: Boolean(x.disagreement),
+              spatial_degree: x.spatial_degree ?? undefined,
+              evsi_spatial: x.voi_evsi_spatial_weighted_q75 ?? undefined,
             },
           })),
       };
       setGeoJson(fc);
-      setLoadedMode(`Viewport sample (${formatCount(res.returned)} of ${formatCount(res.total)})`);
+      const label = overrideMode ?? layerMode;
+      setLoadedMode(`${label === "damage" ? "Viewport" : `Analytics (${label})`} · ${formatCount(res.returned)} of ${formatCount(res.total)}`);
     } catch (err) {
       if (err instanceof DashboardApiError) setMapError({ code: err.status, message: err.detail });
       else setMapError({ code: null, message: err instanceof Error ? err.message : "Viewport query failed." });
     } finally {
       setLoadingMap(false);
     }
-  }, [selectedRegion]);
+  }, [selectedRegion, layerMode]);
+
+  const handleSelectLayerMode = useCallback(
+    (mode: MapLayerMode) => {
+      setLayerMode(mode);
+      if (mode !== "damage" && apiOnline) {
+        void handleLoadViewport(mode);
+      } else if (mode === "damage" && apiOnline && selectedRegion !== "all") {
+        void fetchRegionGeoJson(selectedRegion)
+          .then((result) => {
+            setGeoJson(result);
+            setLoadedMode(`${formatRegionName(selectedRegion)} GeoJSON (${formatCount(result.features.length)} footprints)`);
+          })
+          .catch(() => {});
+      }
+    },
+    [apiOnline, handleLoadViewport, selectedRegion],
+  );
 
   return (
     <div className="sx-stack">
       <PageHeader
         breadcrumb="Workspace / Explore"
-        title="Explore study regions"
-        description="Select Antakya, Jindires, or Nurdagi to load real building footprints (EPSG:4326) or a lightweight viewport sample, filter by damage class, and click any building to inspect it."
+        title="Explore study regions & uncertainty"
+        description="Switch between recorded damage footprints (EPSG:4326) and spatial analytics layers showing model uncertainty, MLP vs. GCN disagreement, and 50m graph connectivity."
         status={<StatusPill tone={apiOnline ? "ok" : "warn"} label={loadedMode || (apiOnline ? "Ready to load" : "Offline reference mode")} />}
         actions={
-          <button
-            type="button"
-            className="sx-btn"
-            disabled={!geoJson}
-            onClick={() => geoJson && exportGeoJsonFile(`seismotwin_${selectedRegion}.geojson`, geoJson)}
-          >
-            <Download size={14} />
-            <span>Export GeoJSON</span>
-          </button>
+          <>
+            <EvidenceBadge status={layerMode === "damage" ? "verified" : "model"} />
+            <button
+              type="button"
+              className="sx-btn"
+              disabled={!geoJson}
+              onClick={() => geoJson && exportGeoJsonFile(`seismotwin_${selectedRegion}_${layerMode}.geojson`, geoJson)}
+            >
+              <Download size={14} />
+              <span>Export GeoJSON</span>
+            </button>
+          </>
         }
       />
 
       {mapError && <ErrorBanner statusCode={mapError.code} message={mapError.message} />}
+
+      <div className="sx-card" style={{ padding: "12px 16px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+            <span style={{ fontSize: "0.78rem", fontWeight: 600, color: "var(--st-text-muted)", marginRight: 4 }}>
+              Map layer:
+            </span>
+            <div className="sx-pill-group" role="group" aria-label="Map analytics layer">
+              {(
+                [
+                  { id: "damage", label: "Damage class" },
+                  { id: "uncertainty", label: "Uncertainty (entropy)" },
+                  { id: "disagreement", label: "Model disagreement" },
+                  { id: "degree", label: "50m graph degree" },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  className={`sx-pill-choice ${layerMode === m.id ? "is-active" : ""}`}
+                  aria-pressed={layerMode === m.id}
+                  onClick={() => handleSelectLayerMode(m.id)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <MethodTooltip
+              term="Spatial analytics layers"
+              plain="Visual clusters highlight where models are unsure or disagree — they are visual patterns, not statistically tested spatial clusters."
+              technical="Uncertainty, disagreement, and degree layers load up to 1,800 centroid points from /api/v1/buildings/viewport; Damage class loads exact Polygon/MultiPolygon footprints."
+            />
+          </div>
+        </div>
+      </div>
 
       <div className="sx-filter-bar">
         <label className="sx-field">
@@ -429,7 +537,7 @@ export function ExplorePage({
         </label>
 
         <label className="sx-field">
-          Damage class filter
+          Damage class
           <select
             className="sx-select"
             value={damageFilter}
@@ -442,6 +550,45 @@ export function ExplorePage({
             <option value="4">Class 4 · Collapse Risk</option>
           </select>
         </label>
+
+        {layerMode !== "damage" && (
+          <>
+            <label className="sx-field" style={{ minWidth: 120 }}>
+              Min uncertainty
+              <select
+                className="sx-select"
+                value={String(minUncertainty)}
+                onChange={(e) => setMinUncertainty(Number(e.target.value))}
+              >
+                <option value="0">Any</option>
+                <option value="0.6">≥ 0.60</option>
+                <option value="0.8">≥ 0.80</option>
+                <option value="0.9">≥ 0.90</option>
+              </select>
+            </label>
+            <label className="sx-field" style={{ minWidth: 115 }}>
+              Min 50m degree
+              <select
+                className="sx-select"
+                value={String(minDegree)}
+                onChange={(e) => setMinDegree(Number(e.target.value))}
+              >
+                <option value="0">Any</option>
+                <option value="10">≥ 10</option>
+                <option value="25">≥ 25</option>
+                <option value="40">≥ 40</option>
+              </select>
+            </label>
+            <label className="sx-checkbox">
+              <input
+                type="checkbox"
+                checked={onlyDisagree}
+                onChange={(e) => setOnlyDisagree(e.target.checked)}
+              />
+              <span>Disagreements only</span>
+            </label>
+          </>
+        )}
 
         <label className="sx-checkbox">
           <input
@@ -466,9 +613,10 @@ export function ExplorePage({
             type="button"
             className="sx-btn sx-btn-primary"
             disabled={loadingMap}
-            onClick={() =>
-              void handleLoadFootprints(selectedRegion === "all" ? "nurdagi" : selectedRegion)
-            }
+            onClick={() => {
+              setLayerMode("damage");
+              void handleLoadFootprints(selectedRegion === "all" ? "nurdagi" : selectedRegion);
+            }}
           >
             <RefreshCw size={14} className={loadingMap ? "spin" : ""} />
             <span>
@@ -491,18 +639,57 @@ export function ExplorePage({
             </div>
           )}
           <div className="sx-map-legend" aria-label="Map legend">
-            <strong style={{ color: "var(--st-text-primary)", fontSize: "0.75rem" }}>Damage class (damage_lev)</strong>
-            {[
-              { c: "1", label: "Class 1 · Minor / Intact" },
-              { c: "2", label: "Class 2 · Moderate" },
-              { c: "3", label: "Class 3 · Severe" },
-              { c: "4", label: "Class 4 · Collapse Risk" },
-            ].map((row) => (
-              <div key={row.c} className="sx-legend-row">
-                <span className={`sx-sev-dot`} style={{ background: `var(--st-severity-${row.c})` }} />
-                <span>{row.label}</span>
-              </div>
-            ))}
+            {layerMode === "damage" && (
+              <>
+                <strong style={{ color: "var(--st-text-primary)", fontSize: "0.75rem" }}>Damage class (damage_lev)</strong>
+                {[
+                  { c: "1", label: "Class 1 · Minor / Intact" },
+                  { c: "2", label: "Class 2 · Moderate" },
+                  { c: "3", label: "Class 3 · Severe" },
+                  { c: "4", label: "Class 4 · Collapse Risk" },
+                ].map((row) => (
+                  <div key={row.c} className="sx-legend-row">
+                    <span className="sx-sev-dot" style={{ background: `var(--st-severity-${row.c})` }} />
+                    <span>{row.label}</span>
+                  </div>
+                ))}
+              </>
+            )}
+            {layerMode === "uncertainty" && (
+              <>
+                <strong style={{ color: "var(--st-text-primary)", fontSize: "0.75rem" }}>Predictive entropy (0–1)</strong>
+                <div className="sx-legend-ramp ramp-entropy" />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "var(--st-text-muted)" }}>
+                  <span>0.0 Low</span>
+                  <span>0.65 Med</span>
+                  <span>1.0 High</span>
+                </div>
+              </>
+            )}
+            {layerMode === "disagreement" && (
+              <>
+                <strong style={{ color: "var(--st-text-primary)", fontSize: "0.75rem" }}>MLP vs. GCN agreement</strong>
+                <div className="sx-legend-row">
+                  <span className="sx-sev-dot" style={{ background: "#f59e0b" }} />
+                  <span>Models disagree (review)</span>
+                </div>
+                <div className="sx-legend-row">
+                  <span className="sx-sev-dot" style={{ background: "#64748b" }} />
+                  <span>Models agree</span>
+                </div>
+              </>
+            )}
+            {layerMode === "degree" && (
+              <>
+                <strong style={{ color: "var(--st-text-primary)", fontSize: "0.75rem" }}>50m neighbor count</strong>
+                <div className="sx-legend-ramp ramp-degree" />
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.7rem", color: "var(--st-text-muted)" }}>
+                  <span>0 Isolated</span>
+                  <span>12</span>
+                  <span>35+ Dense</span>
+                </div>
+              </>
+            )}
           </div>
         </div>
 

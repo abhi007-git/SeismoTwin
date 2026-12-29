@@ -22,6 +22,8 @@ import { ChartCard } from "../components/ui/ChartCard";
 import { EChartSurface } from "../components/ui/EChartSurface";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
+import { MethodTooltip } from "../components/ui/MethodTooltip";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusPill } from "../components/ui/StatusPill";
 
@@ -181,21 +183,43 @@ export function OverviewPage({
       {/* Key Context Strip (4 plain-language indicators, not a wall of KPIs) */}
       <section className="sx-grid-4" aria-label="Dataset summary">
         <div className="sx-kpi">
-          <span className="sx-kpi-label">Buildings in study</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <span className="sx-kpi-label">Buildings in study</span>
+            <EvidenceBadge status="verified" labelOverride="Source" />
+          </div>
           <strong className="sx-kpi-value">{formatCount(overview?.building_count)}</strong>
           <span className="sx-kpi-note">
             Across {overview?.region_count ?? "—"} regions with integrated damage and hazard features.
           </span>
         </div>
         <div className="sx-kpi">
-          <span className="sx-kpi-label">Model disagreement</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <span className="sx-kpi-label">
+              Model disagreement
+              <MethodTooltip
+                term="Model disagreement"
+                plain="Buildings where the tabular model (MLP) and spatial-graph model (GCN) predict different damage classes — useful review candidates, not calibrated uncertainty."
+              />
+            </span>
+            <EvidenceBadge status="model" labelOverride="Model" />
+          </div>
           <strong className="sx-kpi-value">{formatCount(overview?.uncertainty?.model_disagreement_count)}</strong>
           <span className="sx-kpi-note">
             Buildings where the tabular (MLP) and spatial-graph (GCN) models predict different classes.
           </span>
         </div>
         <div className="sx-kpi">
-          <span className="sx-kpi-label">Macro-F1 (MLP vs. GCN)</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <span className="sx-kpi-label">
+              Macro-F1 (MLP / GCN)
+              <MethodTooltip
+                term="Macro-F1"
+                plain="Average prediction score giving all 4 damage classes equal weight, even rare ones. Higher is better (100% = perfect)."
+                technical="Computed out-of-fold across 5 spatially blocked folds per region."
+              />
+            </span>
+            <EvidenceBadge status="model" labelOverride="Spatial CV" />
+          </div>
           <strong className="sx-kpi-value" style={{ fontSize: "1.32rem" }}>
             {mlp && gcn ? `${formatPercent(mlp.macro_f1)} / ${formatPercent(gcn.macro_f1)}` : "—"}
           </strong>
@@ -204,7 +228,10 @@ export function OverviewPage({
           </span>
         </div>
         <div className="sx-kpi">
-          <span className="sx-kpi-label">Simulation &amp; test records</span>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+            <span className="sx-kpi-label">Simulation &amp; test records</span>
+            <EvidenceBadge status="simulated" labelOverride="Archive" />
+          </div>
           <strong className="sx-kpi-value">
             {health?.simulation_datasets?.run_metrics
               ? formatCount(health.simulation_datasets.run_metrics)

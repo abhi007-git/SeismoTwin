@@ -58,6 +58,29 @@ class DatasetInspectRequest(BaseModel):
     content: str
 
 
+class ExplainBuildingRequest(BaseModel):
+    building_id: str
+    fold: int = Field(1, ge=1, le=5)
+    region: Optional[Literal["antakya", "jindires", "nurdagi"]] = None
+
+
+class StrategyCompareRequest(BaseModel):
+    strategies: list[str] = Field(
+        default_factory=lambda: [
+            "random",
+            "highest_uncertainty",
+            "highest_spatial_degree",
+            "voi_spatial_weighted",
+        ],
+        min_length=2,
+        max_length=6,
+    )
+    allocation: Literal["global", "region_stratified"] = "global"
+    budget_fraction: float = Field(0.05, gt=0.0, le=0.10)
+    reliability: Literal[60, 75, 90] = 75
+    region: Optional[Literal["antakya", "jindires", "nurdagi"]] = None
+
+
 # ============================================================
 # VIEWPORT & GRAPH ROUTES
 # ============================================================
@@ -164,6 +187,35 @@ def models_predict(req: PredictRequest):
         building_id=req.building_id,
         features=req.features,
     )
+
+
+@router.post("/models/explain")
+def models_explain(req: ExplainBuildingRequest):
+    api = _get_app_state()
+    return svc.explain_building_prediction(
+        buildings_df=api.BUILDINGS,
+        building_id=req.building_id,
+        fold=req.fold,
+        region=req.region,
+    )
+
+
+@router.post("/inspection/compare")
+def inspection_compare(req: StrategyCompareRequest):
+    api = _get_app_state()
+    return svc.compare_inspection_strategies(
+        buildings_df=api.BUILDINGS,
+        strategies=req.strategies,
+        allocation=req.allocation,
+        budget_fraction=req.budget_fraction,
+        reliability=req.reliability,
+        region=req.region,
+    )
+
+
+@router.get("/experiments/robustness")
+def experiments_robustness():
+    return svc.get_robustness_experiments()
 
 
 # ============================================================

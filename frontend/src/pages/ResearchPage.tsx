@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { EChartsOption } from "echarts";
-import { BookOpen, BrainCircuit, Download, RefreshCw } from "lucide-react";
+import { BookOpen, BrainCircuit, Download, FileText, RefreshCw } from "lucide-react";
 import type { ResearchTab } from "../config/navigation";
 import { VERIFIED_REGIONS } from "../config/regions";
 import { getChartThemeTokens } from "../config/themeTokens";
@@ -8,6 +8,7 @@ import {
   DashboardApiError,
   fetchEvidenceSummary,
   fetchModelRegistry,
+  fetchRobustnessExperiments,
   fetchStatisticalComparisons,
   formatCount,
   formatDecimal,
@@ -19,6 +20,7 @@ import type {
   EvidenceSummaryResponse,
   ModelRegistryResponse,
   PredictResponse,
+  RobustnessExperimentsResponse,
   StatisticalComparisonRecord,
   ThemeMode,
 } from "../types/dashboard";
@@ -27,8 +29,10 @@ import { DisclosurePanel } from "../components/ui/DisclosurePanel";
 import { EChartSurface } from "../components/ui/EChartSurface";
 import { EmptyState } from "../components/ui/EmptyState";
 import { ErrorBanner } from "../components/ui/ErrorBanner";
+import { EvidenceBadge } from "../components/ui/EvidenceBadge";
 import { PageHeader } from "../components/ui/PageHeader";
 import { exportMarkdownReport } from "../utils/exports";
+import { openPrintableReport } from "../utils/reportGenerator";
 
 interface ResearchPageProps {
   theme: ThemeMode;
@@ -112,6 +116,11 @@ export function ResearchPage({
   const [statLoading, setStatLoading] = useState(false);
   const [statErr, setStatErr] = useState<{ code: number | null; message: string } | null>(null);
 
+  // Enhancement 4: Robustness & Sensitivity Laboratory
+  const [robustness, setRobustness] = useState<RobustnessExperimentsResponse | null>(null);
+  const [robLoading, setRobLoading] = useState(false);
+  const [robErr, setRobErr] = useState<{ code: number | null; message: string } | null>(null);
+
   const handleLoadRegistry = useCallback(async () => {
     try {
       setRegistry(await fetchModelRegistry());
@@ -162,8 +171,22 @@ export function ResearchPage({
     }
   }, []);
 
+  const handleLoadRobustness = useCallback(async () => {
+    setRobLoading(true);
+    setRobErr(null);
+    try {
+      setRobustness(await fetchRobustnessExperiments());
+    } catch (e) {
+      if (e instanceof DashboardApiError) setRobErr({ code: e.status, message: e.detail });
+      else setRobErr({ code: null, message: e instanceof Error ? e.message : "Failed to load robustness experiments." });
+    } finally {
+      setRobLoading(false);
+    }
+  }, []);
+
   const autoRegRef = useRef(false);
   const autoStatRef = useRef(false);
+  const autoRobRef = useRef(false);
   useEffect(() => {
     if (!apiOnline) return;
     if (activeTab === "models" && !autoRegRef.current) {
@@ -174,7 +197,60 @@ export function ResearchPage({
       autoStatRef.current = true;
       void handleLoadStats();
     }
-  }, [activeTab, apiOnline, handleLoadStats]);
+    if (activeTab === "robustness" && !autoRobRef.current) {
+      autoRobRef.current = true;
+      void handleLoadRobustness();
+    }
+  }, [activeTab, apiOnline, handleLoadStats, handleLoadRobustness]);
+
+  const featAblationOption = useMemo<EChartsOption>(() => {
+    const rows = (robustness?.feature_ablation.rows ?? []).filter(
+      (r) => String(r.region) === "all_regions" && String(r.model_scope) === "pooled",
+    );
+    return {
+      tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, backgroundColor: ct.tooltipBg, borderColor: ct.tooltipBorder, textStyle: { color: ct.tooltipText } },
+      legend: { top: 0, textStyle: { color: ct.axisText } },
+      grid: { left: 52, right: 16, top: 34, bottom: 52 },
+      xAxis: { type: "category", data: rows.map((r) => String(r.feature_set)), axisLabel: { color: ct.axisText, rotate: 20, fontSize: 10 } },
+      yAxis: { type: "value", max: 0.6, axisLabel: { color: ct.axisText, fontFamily: ct.fontMono }, splitLine: { lineStyle: { color: ct.splitLine, type: "dashed" } } },
+      series: [
+        { name: "Macro-F1", type: "bar", itemStyle: { color: ct.modelGcn, borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => Number(Number(r.macro_f1 ?? 0).toFixed(4))) },
+        { name: "Balanced Acc.", type: "bar", itemStyle: { color: ct.modelMlp, borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => Number(Number(r.balanced_accuracy ?? 0).toFixed(4))) },
+      ],
+    };
+  }, [robustness, ct]);
+
+  const lossAblationOption = useMemo<EChartsOption>(() => {
+    const rows = (robustness?.gcn_loss_ablation.rows ?? []).filter(
+      (r) => String(r.region ?? "").toUpperCase() === "ALL_REGIONS",
+    );
+    return {
+      tooltip: { trigger: "axis", axisPointer: { type: "shadow" }, backgroundColor: ct.tooltipBg, borderColor: ct.tooltipBorder, textStyle: { color: ct.tooltipText } },
+      legend: { top: 0, textStyle: { color: ct.axisText } },
+      grid: { left: 52, right: 16, top: 34, bottom: 32 },
+      xAxis: { type: "category", data: rows.map((r) => String(r.loss_method ?? r.method ?? "—")), axisLabel: { color: ct.axisText } },
+      yAxis: { type: "value", max: 0.7, axisLabel: { color: ct.axisText, fontFamily: ct.fontMono }, splitLine: { lineStyle: { color: ct.splitLine, type: "dashed" } } },
+      series: [
+        { name: "Macro-F1", type: "bar", itemStyle: { color: "#0f766e", borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => Number(Number(r.macro_f1 ?? 0).toFixed(4))) },
+        { name: "Balanced Acc.", type: "bar", itemStyle: { color: "#0ea5e9", borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => Number(Number(r.balanced_accuracy ?? 0).toFixed(4))) },
+        { name: "Accuracy", type: "bar", itemStyle: { color: "#64748b", borderRadius: [4, 4, 0, 0] }, data: rows.map((r) => Number(Number(r.accuracy ?? 0).toFixed(4))) },
+      ],
+    };
+  }, [robustness, ct]);
+
+  const foldVarOption = useMemo<EChartsOption>(() => {
+    const rows = (robustness?.gcn_fold_variation.rows ?? []).filter((r) => r.fold !== undefined && r.region !== undefined);
+    return {
+      tooltip: { trigger: "axis", backgroundColor: ct.tooltipBg, borderColor: ct.tooltipBorder, textStyle: { color: ct.tooltipText } },
+      grid: { left: 52, right: 16, top: 20, bottom: 52 },
+      xAxis: { type: "category", data: rows.map((r) => `${String(r.region).slice(0, 3).toUpperCase()} F${String(r.fold)}`), axisLabel: { color: ct.axisText, rotate: 30, fontSize: 10 } },
+      yAxis: { type: "value", max: 0.7, axisLabel: { color: ct.axisText, fontFamily: ct.fontMono }, splitLine: { lineStyle: { color: ct.splitLine, type: "dashed" } } },
+      series: [
+        { name: "Macro-F1", type: "line", smooth: true, itemStyle: { color: "#0f766e" }, data: rows.map((r) => Number(Number(r.macro_f1 ?? 0).toFixed(4))) },
+        { name: "Accuracy", type: "line", smooth: true, itemStyle: { color: "#d97706" }, data: rows.map((r) => Number(Number(r.accuracy ?? 0).toFixed(4))) },
+      ],
+    };
+  }, [robustness, ct]);
 
   const compareOption = useMemo<EChartsOption>(
     () => ({
@@ -247,17 +323,90 @@ export function ResearchPage({
     exportMarkdownReport("seismotwin_research_summary.md", lines.join("\n"));
   };
 
+  const handleExportEvidencePdf = () => {
+    const ext = robustness?.external_validation.rows[0] as Record<string, unknown> | undefined;
+    openPrintableReport({
+      reportType: "Research Evidence Summary",
+      title: "SeismoTwin Scientific Evidence & Robustness",
+      subtitle: "Out-of-fold spatial validation across 30,122 buildings in Antakya, Jindires, and Nurdagi",
+      subjectId: "EVIDENCE_SUMMARY_V3",
+      provenance:
+        "Aggregated live from dashboard_api.py, observatory_service.py, experiments/spatial_feature_ablation, experiments/gcn_loss_ablation_50m, experiments/inspection_voi_robustness, and experiments/external_validation_confidence.",
+      methodology:
+        "5-fold spatially blocked cross-validation using 5 raw features (dem_raw, epicenter_raw, fault_raw, lithology_raw, pgv_raw) and a 50m Euclidean proximity graph (EPSG:32637).",
+      assumptions: [
+        "Spatial graph connects building centroids within 50m inside each region — not physical lifelines.",
+        "Paired max-T bootstrap intervals apply within each duration and metric family.",
+      ],
+      limitations: [
+        data?.overview?.research_qualification ?? "Damage labels (damage_lev) have unresolved independent ground-truth provenance.",
+        "External matching against Microsoft Nurdagi and UNOSAT Jindires is comparison evidence, not full independent field validation.",
+        "GCN does not clearly outperform MLP on aggregate Macro-F1 (~0.312 vs ~0.313); reported transparently.",
+      ],
+      sections: [
+        {
+          heading: "Out-of-Fold Model Performance",
+          table: {
+            headers: ["Model", "Samples", "Accuracy", "Balanced Acc.", "Macro-F1"],
+            rows: [
+              ["SpatialMLP", formatCount(mlp?.sample_count), formatPercent(mlp?.accuracy), formatPercent(mlp?.balanced_accuracy), formatPercent(mlp?.macro_f1)],
+              ["SeismoGCN (50m)", formatCount(gcn?.sample_count), formatPercent(gcn?.accuracy), formatPercent(gcn?.balanced_accuracy), formatPercent(gcn?.macro_f1)],
+            ],
+          },
+        },
+        ...(ext
+          ? [
+              {
+                heading: "External Comparison Confidence",
+                kv: [
+                  { label: "Microsoft Nurdagi total", value: String(ext.microsoft_total ?? "—") },
+                  { label: "Microsoft ≥90% overlap", value: String(ext.microsoft_overlap_90_percent ?? "—") },
+                  { label: "UNOSAT Jindires exact", value: `${String(ext.unosat_exact_point_matches ?? "—")} / ${String(ext.unosat_total ?? "—")}` },
+                ],
+              },
+            ]
+          : []),
+        ...(robustness?.gcn_loss_ablation.rows.length
+          ? [
+              {
+                heading: "GCN Loss-Weighting Ablation (ALL_REGIONS)",
+                table: {
+                  headers: ["Loss method", "Accuracy", "Balanced Acc.", "Macro-F1", "Weighted F1"],
+                  rows: robustness.gcn_loss_ablation.rows
+                    .filter((r) => String(r.region ?? "").toUpperCase() === "ALL_REGIONS")
+                    .map((r) => [
+                      String(r.loss_method ?? r.method ?? "—"),
+                      formatPercent(Number(r.accuracy ?? 0)),
+                      formatPercent(Number(r.balanced_accuracy ?? 0)),
+                      formatPercent(Number(r.macro_f1 ?? 0)),
+                      formatPercent(Number(r.weighted_f1 ?? 0)),
+                    ]),
+                },
+              },
+            ]
+          : []),
+      ],
+    });
+  };
+
   return (
     <div className="sx-stack">
       <PageHeader
         breadcrumb="Workspace / Research"
         title="Research & evidence"
-        description="Structured scientific documentation combining plain-language takeaways with out-of-fold validation metrics, confusion matrices, live PyTorch model inference, and paired statistical tests."
+        description="Structured scientific documentation combining plain-language takeaways with out-of-fold validation metrics, confusion matrices, robustness ablations, live PyTorch inference, and paired statistical tests."
         actions={
-          <button type="button" className="sx-btn" onClick={exportSummary}>
-            <Download size={14} />
-            <span>Export summary (.md)</span>
-          </button>
+          <>
+            <EvidenceBadge status="verified" />
+            <button type="button" className="sx-btn" onClick={exportSummary}>
+              <Download size={14} />
+              <span>Export (.md)</span>
+            </button>
+            <button type="button" className="sx-btn" onClick={handleExportEvidencePdf}>
+              <FileText size={14} />
+              <span>Report (PDF)</span>
+            </button>
+          </>
         }
       />
 
@@ -266,6 +415,7 @@ export function ResearchPage({
           [
             { id: "methodology", label: "Methodology & data" },
             { id: "models", label: "Model comparison" },
+            { id: "robustness", label: "Robustness & ablations" },
             { id: "statistics", label: "Statistical evidence" },
             { id: "limitations", label: "Limitations" },
           ] as const
@@ -445,6 +595,102 @@ export function ResearchPage({
               </div>
             )}
           </section>
+        </div>
+      )}
+
+      {activeTab === "robustness" && (
+        <div className="sx-stack">
+          <div className="sx-card">
+            <div className="sx-card-head" style={{ marginBottom: 0 }}>
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                  <h2 className="sx-card-title">Robustness &amp; sensitivity laboratory</h2>
+                  <EvidenceBadge status="verified" labelOverride="Completed experiments" />
+                </div>
+                <p className="sx-card-desc">
+                  Inspect completed feature ablations, GCN loss-weighting experiments, spatial fold variance, VOI selection stability, and external comparison confidence.
+                </p>
+              </div>
+              <button type="button" className="sx-btn sx-btn-primary" disabled={robLoading} onClick={() => void handleLoadRobustness()}>
+                <RefreshCw size={14} className={robLoading ? "spin" : ""} />
+                <span>{robLoading ? "Loading…" : "Reload experiments"}</span>
+              </button>
+            </div>
+          </div>
+
+          {robErr && <ErrorBanner statusCode={robErr.code} message={robErr.message} onRetry={() => void handleLoadRobustness()} />}
+
+          {!robustness ? (
+            <EmptyState title="Robustness artifacts not loaded" description="Connect the backend or click Reload experiments to query /api/v1/experiments/robustness." />
+          ) : (
+            <>
+              <div className="sx-grid-2">
+                <ChartCard
+                  title="Which feature subsets carry predictive signal?"
+                  interpretation={robustness.feature_ablation.note}
+                  limitation={`Source: ${robustness.feature_ablation.source_file} (${robustness.feature_ablation.row_count} rows)`}
+                >
+                  <EChartSurface option={featAblationOption} height={240} theme={theme} ariaLabel="Feature ablation Macro-F1 and balanced accuracy chart" />
+                </ChartCard>
+
+                <ChartCard
+                  title="How does class-weighting change GCN performance?"
+                  interpretation={robustness.gcn_loss_ablation.note}
+                  limitation={`Source: ${robustness.gcn_loss_ablation.source_file} (${robustness.gcn_loss_ablation.row_count} rows)`}
+                >
+                  <EChartSurface option={lossAblationOption} height={240} theme={theme} ariaLabel="GCN loss weighting ablation bar chart" />
+                </ChartCard>
+              </div>
+
+              <ChartCard
+                title="How much does SeismoGCN vary across spatial validation folds?"
+                interpretation={robustness.gcn_fold_variation.note}
+                limitation={`Source: ${robustness.gcn_fold_variation.source_file} (${robustness.gcn_fold_variation.row_count} rows)`}
+              >
+                <EChartSurface option={foldVarOption} height={230} theme={theme} ariaLabel="Fold-by-fold spatial validation variation chart" />
+              </ChartCard>
+
+              {robustness.external_validation.rows[0] && (
+                <section className="sx-card sx-stack" style={{ gap: 10 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <h2 className="sx-card-title">External comparison matching confidence</h2>
+                    <EvidenceBadge status="unvalidated" labelOverride="Comparison only" />
+                  </div>
+                  <p className="sx-card-desc">{robustness.external_validation.note}</p>
+                  <div className="sx-kv-grid">
+                    {Object.entries(robustness.external_validation.rows[0]).map(([k, v]) => (
+                      <div key={k} className="sx-kv-item">
+                        <span>{k.replace(/_/g, " ")}</span>
+                        <strong>{typeof v === "number" ? (Number.isInteger(v) ? formatCount(v) : formatDecimal(v, 3)) : String(v ?? "—")}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <DisclosurePanel title="VOI selection stability across reliability (60% / 75% / 90%)" summary={`${robustness.voi_reliability_stability.row_count} rows`}>
+                <div className="sx-table-wrap">
+                  <table className="sx-table">
+                    <thead>
+                      <tr><th>Allocation</th><th>Budget</th><th>Family</th><th>qA → qB</th><th>Intersection</th><th>Jaccard</th></tr>
+                    </thead>
+                    <tbody>
+                      {robustness.voi_reliability_stability.rows.slice(0, 36).map((r, i) => (
+                        <tr key={i}>
+                          <td>{String(r.allocation ?? "—")}</td>
+                          <td className="sx-mono">{String(r.budget_fraction ?? "—")}</td>
+                          <td>{String(r.strategy_family ?? "—")}</td>
+                          <td className="sx-mono">{String(r.reliability_a)} → {String(r.reliability_b)}</td>
+                          <td className="sx-mono">{String(r.intersection_count ?? "—")}</td>
+                          <td className="sx-mono">{formatDecimal(Number(r.jaccard_similarity ?? 0), 4)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </DisclosurePanel>
+            </>
+          )}
         </div>
       )}
 

@@ -41,6 +41,7 @@ interface AppShellProps {
   onSelectNav: (navId: PrimaryNavId) => void;
   onOpenPublicHome: () => void;
   onOpenSearch: () => void;
+  onOpenGuide?: () => void;
   themePreference: ThemePreference;
   onChangeThemePreference: (pref: ThemePreference) => void;
   mobileNavOpen: boolean;
@@ -60,6 +61,7 @@ export function AppShell({
   onSelectNav,
   onOpenPublicHome,
   onOpenSearch,
+  onOpenGuide,
   themePreference,
   onChangeThemePreference,
   mobileNavOpen,
@@ -264,6 +266,18 @@ export function AppShell({
           </div>
 
           <div className="sx-header-right">
+            {onOpenGuide && (
+              <button
+                type="button"
+                className="sx-btn sx-hide-sm"
+                style={{ minHeight: 32, padding: "0 10px", fontSize: "0.8rem", color: "var(--st-text-muted)" }}
+                onClick={onOpenGuide}
+                title="Open guided walkthrough"
+              >
+                <Activity size={13} aria-hidden="true" />
+                <span>Guide</span>
+              </button>
+            )}
             <button
               type="button"
               className="sx-btn sx-hide-sm"
